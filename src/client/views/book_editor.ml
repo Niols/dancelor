@@ -104,11 +104,11 @@ let dance_and_dance_page =
 let editor =
   let open Bundle in
   group
-    ~wrap: (fun (name, (authors, (date, (contents, (remark, (sources, (scddb_id, ()))))))) ->
-      {Book_form.name; authors; date; contents; remark; sources; scddb_id}
+    ~wrap: (fun (name, (short_name, (description, (authors, (date, (contents, (remark, (sources, (scddb_id, (is_source, ())))))))))) ->
+      {Book_form.name; short_name; description; authors; date; contents; remark; sources; scddb_id; is_source}
     )
-    ~unwrap: (fun {Book_form.name; authors; date; contents; remark; sources; scddb_id} ->
-      (name, (authors, (date, (contents, (remark, (sources, (scddb_id, ())))))))
+    ~unwrap: (fun {Book_form.name; short_name; description; authors; date; contents; remark; sources; scddb_id; is_source} ->
+      (name, (short_name, (description, (authors, (date, (contents, (remark, (sources, (scddb_id, (is_source, ()))))))))))
     )
     ~check: Book_form.equal
     (
@@ -116,6 +116,20 @@ let editor =
         ~type_: Text
         ~label: "Name"
         ~placeholder: "eg. The Dusty Miller Book"
+        () ^::
+      Input.prepare_option
+        ~type_: Text
+        ~label: "Short name"
+        ~placeholder: "eg. Dusty Miller"
+        ~serialise: id
+        ~validate: (S.const % ok)
+        () ^::
+      Input.prepare
+        ~type_: (Textarea {rows = 10})
+        ~label: "Description"
+        ~placeholder: "eg. Book provided by the RSCDS and containing almost all of the original tunes for the RSCDS dances. New editions come every now and then to add tunes for newly introduced RSCDS dances."
+        ~serialise: (Option.value ~default: "")
+        ~validate: (S.const % function "" -> Ok None | s -> Ok (Some s))
         () ^::
       Star.prepare
         ~label: "Editors"
@@ -227,6 +241,12 @@ let editor =
             Option.of_string_nonempty
         )
         () ^::
+      Choices.prepare_radios
+        ~label: "Is a source"
+        [
+          Choices.choice ~value: true [txt "Is a source"];
+          Choices.choice ~value: false [txt "Not a source"] ~checked: true;
+        ] ^::
       nil
     )
 

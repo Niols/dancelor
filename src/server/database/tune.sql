@@ -226,12 +226,27 @@ SELECT *
 FROM "versions"
 WHERE @tune_ids { One_of { "tune_id" IN @tune_ids } | All { TRUE } };
 
--- @get_sources_for_versions_of
+-- @get_source_sources_for_versions_of
 WITH "sources" AS &source_short_names
 SELECT "version_id", "sources".*
 FROM "version_sources"
 JOIN "versions" ON "version_sources"."version_id" = "versions"."id"
 JOIN "sources" ON "version_sources"."source_id" = "sources"."id"
+WHERE @tune_ids { One_of { "versions"."tune_id" IN @tune_ids } | All { TRUE } };
+
+-- @get_book_sources_for_versions_of
+WITH "books" AS &source_book_short_names
+SELECT "version_id", "books".*
+FROM (
+    SELECT "version_id", "book_id"
+    FROM "book_content_page_versions"
+  UNION
+    SELECT "version_id", "book_id"
+    FROM "book_content_pages"
+    JOIN "set_content_items" ON "book_content_pages"."set_id" = "set_content_items"."set_id"
+) AS "versions_in_books"
+JOIN "versions" ON "versions_in_books"."version_id" = "versions"."id"
+JOIN "books" ON "versions_in_books"."book_id" = "books"."id"
 WHERE @tune_ids { One_of { "versions"."tune_id" IN @tune_ids } | All { TRUE } };
 
 -- @get_arrangers_for_versions_of

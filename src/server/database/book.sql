@@ -2,24 +2,33 @@
 INSERT INTO "books" (
     "id",
     "name",
+    "short_name",
+    "description",
     "date",
     "remark",
-    "scddb_id"
+    "scddb_id",
+    "is_source"
 ) VALUES (
     @id,
     @name,
+    @short_name,
+    @description,
     @date,
     @remark,
-    @scddb_id
+    @scddb_id,
+    @is_source
 );
 
 -- @update
 UPDATE "books"
 SET
     "name" = @name,
+    "short_name" = @short_name,
+    "description" = @description,
     "date" = @date,
     "remark" = @remark,
-    "scddb_id" = @scddb_id
+    "scddb_id" = @scddb_id,
+    "is_source" = @is_source
 WHERE "id" = @id;
 
 -- @delete
@@ -238,9 +247,12 @@ WITH "entities" AS &viewable_entities
 SELECT
     "entities".*,
     "name",
+    "short_name",
+    "description",
     "date",
     "remark",
-    "scddb_id"
+    "scddb_id",
+    "is_source"
 FROM "books"
 JOIN "entities" USING ("id")
 WHERE "id" = @id
@@ -251,9 +263,12 @@ WITH "entities" AS &viewable_entities
 SELECT
     "id",
     "name",
+    "short_name",
+    "description",
     "date",
     "remark",
-    "scddb_id"
+    "scddb_id",
+    "is_source"
 FROM "books"
 JOIN "entities" USING ("id")
 WHERE "id" = @id
@@ -419,13 +434,28 @@ JOIN "tune_composers" USING ("tune_id")
 JOIN "persons" ON "tune_composers"."composer_id" = "persons"."id"
 ORDER BY "tune_composers"."index";
 
--- @get_version_sources_for
+-- @get_version_source_sources_for
 WITH "versions" AS &version_ids_in_book,
      "sources" AS &source_short_names
 SELECT "version_id", "sources".*
 FROM "versions"
 JOIN "version_sources" USING ("version_id")
 JOIN "sources" ON "version_sources"."source_id" = "sources"."id";
+
+-- @get_version_book_sources_for
+WITH "versions" AS &version_ids_in_book,
+     "books" AS &source_book_short_names
+SELECT "version_id", "books".*
+FROM "versions"
+JOIN (
+    SELECT "version_id", "book_id"
+    FROM "book_content_page_versions"
+  UNION
+    SELECT "version_id", "book_id"
+    FROM "book_content_pages"
+    JOIN "set_content_items" ON "book_content_pages"."set_id" = "set_content_items"."set_id"
+) AS "versions_in_books" USING ("version_id")
+JOIN "books" ON "versions_in_books"."book_id" = "books"."id";
 
 -- @get_version_arrangers_for
 WITH "versions" AS &version_ids_in_book,
@@ -460,3 +490,8 @@ FROM "dance_devisers"
 JOIN "persons" ON "dance_devisers"."deviser_id" = "persons"."id"
 JOIN "dances" USING ("dance_id")
 ORDER BY "dance_devisers"."index";
+
+-- @get_cover
+SELECT "cover"
+FROM "book_covers"
+WHERE "book_id" = @id;

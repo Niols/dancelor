@@ -138,6 +138,14 @@ module Tune = struct
       (txtf "%s by " @@ kind ~capitalised: true) :: Person.names_with_details composers
 end
 
+let book_short_name ?(link = true) ?in_search (book : Book_short_name.t) =
+  if link then
+    a
+      ~a: [R.a_href @@ S.map (fun in_search -> Endpoints.Page.href_book ?in_search book.id) (switch_signal_option in_search)]
+      [txt book.short_name]
+  else
+    txt book.short_name
+
 module Version = struct
   let id id =
     span [a ~a: [a_href @@ Endpoints.Page.href_version id] [txt @@ Id.to_string id]]
@@ -162,15 +170,18 @@ module Version = struct
 
   let name_disambiguation_and_sources ?links ?in_search ?in_set (version : Version_row.t) =
     let sources_block =
-      match version.sources with
-      | [] -> []
-      | _ ->
+      match version.sources.sources, version.sources.books with
+      | [], [] -> []
+      | sources, books ->
         List.flatten [
-          [txt " (from "];
+          [txt " (in "];
           List.interspersei
             (fun _ -> txt ", ")
             ~last: (fun _ -> txt " and ")
-            (List.map (Source.short_name ?link: links) version.sources);
+            (
+              List.map (Source.short_name ?link: links) sources @
+                List.map (book_short_name ?link: links) books
+            );
           [txt ")"];
         ]
     in

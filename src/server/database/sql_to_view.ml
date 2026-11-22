@@ -37,7 +37,7 @@ let dance_sql_to_view ~id ~name ~extra_names ~kind ~devisers ~scddb_id ~disambig
     tunes;
   }
 
-let tune_sql_to_version_row_without_tune ~id ~sources ~disambiguation ~arrangers ~monolithic_bars ~monolithic_or_default_structure ~(k : Tune_view.version_row_without_tune -> 'w) : 'w =
+let tune_sql_to_version_row_without_tune ~id ~source_sources ~book_sources ~disambiguation ~arrangers ~monolithic_bars ~monolithic_or_default_structure ~(k : Tune_view.version_row_without_tune -> 'w) : 'w =
   let content : Version_row.content =
     match (monolithic_bars, monolithic_or_default_structure) with
     | (None, None) -> No_content
@@ -51,7 +51,7 @@ let tune_sql_to_version_row_without_tune ~id ~sources ~disambiguation ~arrangers
   in
   k {
     id;
-    sources;
+    sources = {sources = source_sources; books = book_sources};
     disambiguation;
     arrangers;
     content;
@@ -71,12 +71,12 @@ let tune_sql_to_view ~id ~name ~extra_names ~kind ~composers ~dances ~remark ~sc
     versions;
   }
 
-let version_sql_to_source
+let version_sql_to_source_source
     ~id
     ~name
     ~structure
     ~details
-    ~(k : Version_view.source -> 'w)
+    ~(k : Version_view.source_source -> 'w)
     : 'w
   =
   k {
@@ -84,6 +84,17 @@ let version_sql_to_source
     name;
     structure = Option.get (Version_content.Structure.of_string (NEString.of_string_exn structure));
     details;
+  }
+
+let version_sql_to_book_source
+    ~id
+    ~name
+    ~(k : Version_view.book_source -> 'w)
+    : 'w
+  =
+  k {
+    id;
+    name;
   }
 
 let version_sql_to_view
@@ -94,7 +105,8 @@ let version_sql_to_view
     ~remark
     ~monolithic_bars
     ~monolithic_or_default_structure
-    ~sources
+    ~source_sources
+    ~book_sources
     ~arrangers
     ~tune_name
     ~tune_kind
@@ -139,7 +151,7 @@ let version_sql_to_view
       ~versions: tune_versions
       ~k: Fun.id;
     key = Music.Key.of_string key;
-    sources;
+    sources = {sources = source_sources; books = book_sources};
     remark;
     disambiguation;
     arrangers;
@@ -181,24 +193,30 @@ let book_sql_to_view
     ~actor_group_name
     ~actor_is_omniscient_administrator
     ~name
+    ~short_name
+    ~description
     ~date
     ~authors
     ~contents
     ~remark
     ~sources
     ~scddb_id
+    ~is_source
     ~(k : Book_view.t -> 'w)
     : 'w
   =
   k {
     id;
     name;
+    short_name;
+    description;
     date = Option.map (Option.get % Partial_date.from_string) date;
     authors;
     contents;
     remark;
     sources;
     scddb_id = Option.map Int64.to_int scddb_id;
+    is_source;
     warnings = [];
     permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
   }

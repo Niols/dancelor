@@ -27,7 +27,8 @@ let tune_sql_to_row ~id ~name ~kind ~composers ~(k : Tune_row.t -> 'w) : 'w =
 
 let version_sql_to_row
     ~id
-    ~sources
+    ~source_sources
+    ~book_sources
     ~arrangers
     ~tune_composers
     ~disambiguation
@@ -53,7 +54,7 @@ let version_sql_to_row
   k {
     id;
     tune = tune_sql_to_row ~id: tune_id ~name: tune_name ~kind: tune_kind ~composers: tune_composers ~k: Fun.id;
-    sources;
+    sources = {sources = source_sources; books = book_sources};
     disambiguation;
     arrangers;
     content;

@@ -73,6 +73,12 @@ module Tune_row = struct
 end
 
 module Version_row = struct
+  type sources = {
+    sources: Source_short_name.t list; [@default []]
+    books: Book_short_name.t list; [@default []]
+  }
+  [@@deriving eq, yojson, show {with_path = false}]
+
   type content =
     | No_content
     | Destructured
@@ -82,7 +88,7 @@ module Version_row = struct
   type t = {
     id: Version_id.t;
     tune: Tune_row.t;
-    sources: Source_short_name.t list; [@default []]
+    sources: sources;
     disambiguation: string option; [@default None]
     arrangers: Person_name.t list; [@default []]
     content: content;

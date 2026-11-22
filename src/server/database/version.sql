@@ -62,7 +62,7 @@ INSERT INTO "version_arrangers" (
     @arranger_id
 );
 
--- @get_sources
+-- @get_source_sources
 SELECT
     "source_id",
     "structure",
@@ -70,7 +70,7 @@ SELECT
 FROM "version_sources"
 WHERE "version_id" = @version_id;
 
--- @get_all_sources
+-- @get_all_source_sources
 SELECT
     "version_id",
     "source_id",
@@ -78,11 +78,11 @@ SELECT
     "details"
 FROM "version_sources";
 
--- @delete_all_sources
+-- @delete_all_source_sources
 DELETE FROM "version_sources"
 WHERE "version_id" = @version_id;
 
--- @add_one_source
+-- @add_one_source_source
 INSERT INTO "version_sources" (
     "version_id",
     "source_id",
@@ -291,18 +291,46 @@ FROM "version_arrangers"
 JOIN "persons" ON "version_arrangers"."arranger_id" = "persons"."id"
 WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
 
--- @get_sources_for
+-- @get_source_sources_for
 WITH "sources" AS &source_short_names
 SELECT "version_id", "sources".*
 FROM "version_sources"
 JOIN "sources" ON "version_sources"."source_id" = "sources"."id"
 WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
 
--- @get_version_sources_for
+-- @get_book_sources_for
+WITH "books" AS &source_book_short_names
+SELECT "version_id", "books".*
+FROM (
+    SELECT "version_id", "book_id"
+    FROM "book_content_page_versions"
+  UNION
+    SELECT "version_id", "book_id"
+    FROM "book_content_pages"
+    JOIN "set_content_items" ON "book_content_pages"."set_id" = "set_content_items"."set_id"
+) AS "versions_in_books"
+JOIN "books" ON "versions_in_books"."book_id" = "books"."id"
+WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
+
+-- @get_version_source_sources_for
 WITH "sources" AS &source_names
 SELECT "version_id", "sources".*, "structure", "details"
 FROM "version_sources"
 JOIN "sources" ON "version_sources"."source_id" = "sources"."id"
+WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
+
+-- @get_version_book_sources_for
+WITH "books" AS &source_book_names
+SELECT "version_id", "books".*
+FROM (
+    SELECT "version_id", "book_id"
+    FROM "book_content_page_versions"
+  UNION
+    SELECT "version_id", "book_id"
+    FROM "book_content_pages"
+    JOIN "set_content_items" ON "book_content_pages"."set_id" = "set_content_items"."set_id"
+) AS "versions_in_books"
+JOIN "books" ON "versions_in_books"."book_id" = "books"."id"
 WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
 
 -- @get_version_form_sources_for
@@ -356,7 +384,7 @@ WHERE EXISTS (
 	AND @version_ids { One_of { "this_version"."id" IN @version_ids } | All { TRUE } }
 );
 
--- @get_sources_for_other_versions_of
+-- @get_source_sources_for_other_versions_of
 WITH "sources" AS &source_short_names
 SELECT
     "version_id",
@@ -364,6 +392,29 @@ SELECT
 FROM "version_sources"
 JOIN "versions" ON "version_sources"."version_id" = "versions"."id"
 JOIN "sources" ON "version_sources"."source_id" = "sources"."id"
+WHERE EXISTS (
+    SELECT 1
+    FROM "versions" AS "this_version"
+    WHERE
+	"this_version"."tune_id" = "versions"."tune_id"
+	AND @version_ids { One_of { "this_version"."id" IN @version_ids } | All { TRUE } }
+);
+
+-- @get_book_sources_for_other_versions_of
+WITH "books" AS &source_book_short_names
+SELECT
+    "version_id",
+    "books".*
+FROM (
+    SELECT "version_id", "book_id"
+    FROM "book_content_page_versions"
+  UNION
+    SELECT "version_id", "book_id"
+    FROM "book_content_pages"
+    JOIN "set_content_items" ON "book_content_pages"."set_id" = "set_content_items"."set_id"
+) AS "versions_in_books"
+JOIN "versions" ON "versions_in_books"."version_id" = "versions"."id"
+JOIN "books" ON "versions_in_books"."book_id" = "books"."id"
 WHERE EXISTS (
     SELECT 1
     FROM "versions" AS "this_version"

@@ -142,7 +142,10 @@ module Version_form = struct
   let to_row id {tune; sources; disambiguation; arrangers; content; _} : Version_row.t = {
     id;
     tune;
-    sources = List.map source_to_short_name sources;
+    sources = {
+      Version_row.sources = List.map source_to_short_name sources;
+      books = [];
+    };
     disambiguation = Option.map NEString.to_string disambiguation;
     arrangers;
     content = content_to_row_content content;
@@ -185,12 +188,15 @@ module Book_form = struct
 
   type t = {
     name: NEString.t;
+    short_name: NEString.t option;
+    description: string option;
     authors: Person_row.t list;
     date: Partial_date.t option;
     contents: page list;
     remark: NEString.t option;
     sources: Source_row.t list;
     scddb_id: int option;
+    is_source: bool;
   }
   [@@deriving eq, yojson]
 

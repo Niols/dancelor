@@ -194,6 +194,11 @@ let build_zip env id book_params rendering_params =
   let sets_zip_arg = Model_to_renderer.renderer_sets_to_renderer_sets_zip_arg sets rendering_params in
   Renderer.make_sets_zip sets_zip_arg
 
+let get_cover _env id =
+  Database.Book.with_cover id @@ fun fname ->
+  let fname = Option.value fname ~default: (Filename.concat (Config.get ()).share "no-cover.webp") in
+  Madge_server.respond_file ~fname
+
 (* Dispatch *)
 
 let dispatch : type a r. Environment.t -> (a, r Lwt.t, r) Endpoints.Book.t -> a = fun env endpoint ->
@@ -211,3 +216,4 @@ let dispatch : type a r. Environment.t -> (a, r Lwt.t, r) Endpoints.Book.t -> a 
   | Delete -> delete env
   | Build_pdf -> build_pdf env
   | Build_zip -> build_zip env
+  | Cover -> get_cover env
