@@ -8,8 +8,11 @@ open Form_to_sql
 
 module Book_sql = Book_sql.Sqlgg(Sqlgg_postgresql)
 
-let get_version_sources_for db book_ids =
-  Utils.fold_to_get_list (Book_sql.Fold.get_version_sources_for db ~book_ids) (fun k ~version_id -> source_sql_to_short_name ~k: (k version_id))
+let get_version_source_sources_for db book_ids =
+  Utils.fold_to_get_list (Book_sql.Fold.get_version_source_sources_for db ~book_ids) (fun k ~version_id -> source_sql_to_short_name ~k: (k version_id))
+
+let get_version_book_sources_for db book_ids =
+  Utils.fold_to_get_list (Book_sql.Fold.get_version_book_sources_for db ~book_ids) (fun k ~version_id -> book_sql_to_short_name ~k: (k version_id))
 
 let get_version_arrangers_for db book_ids =
   Utils.fold_to_get_list (Book_sql.Fold.get_version_arrangers_for db ~book_ids) (fun k ~version_id -> person_sql_to_name ~k: (k version_id))
@@ -46,7 +49,8 @@ let get_set_conceptors_for db book_ids =
   Utils.fold_to_get_list (Book_sql.Fold.get_set_conceptors_for db ~book_ids) (fun k ~set_id -> person_sql_to_name ~k: (k set_id))
 
 let get_content_versions_for db book_ids =
-  let%lwt version_sources_for = get_version_sources_for db book_ids in
+  let%lwt version_source_sources_for = get_version_source_sources_for db book_ids in
+  let%lwt version_book_sources_for = get_version_book_sources_for db book_ids in
   let%lwt version_arrangers_for = get_version_arrangers_for db book_ids in
   let%lwt tune_composers_for = get_tune_composers_for db book_ids in
   Utils.fold_to_get_list
@@ -79,7 +83,8 @@ let get_content_versions_for db book_ids =
           ~tune_id
           ~tune_name
           ~tune_kind
-          ~sources: (version_sources_for version_id)
+          ~source_sources: (version_source_sources_for version_id)
+          ~book_sources: (version_book_sources_for version_id)
           ~arrangers: (version_arrangers_for version_id)
           ~tune_composers: (tune_composers_for tune_id)
           ~k: Fun.id
@@ -452,3 +457,13 @@ let delete db id =
   ignore <$> Book_sql.delete_all_sources db ~book_id: id;%lwt
   ignore <$> Book_sql.delete db ~id;%lwt
   Entity.delete db id
+
+let with_cover id f =
+  match%lwt Connection.with_ (fun db -> Book_sql.get_cover db ~id) with
+  | None -> f None
+  | Some cover ->
+    let cover = Postgresql.unescape_bytea cover in
+    Lwt_io.with_temp_file (fun (fname, ochan) ->
+      Lwt_io.write ochan cover;%lwt
+      f (Some fname)
+    )

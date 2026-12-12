@@ -223,13 +223,28 @@ JOIN "tune_composers" USING ("tune_id")
 JOIN "persons" ON "tune_composers"."composer_id" = "persons"."id"
 ORDER BY "tune_composers"."index";
 
--- @get_version_sources_for
+-- @get_version_source_sources_for
 WITH "versions" AS &version_ids_in_set,
      "sources" AS &source_short_names
 SELECT "version_id", "sources".*
 FROM "versions"
 JOIN "version_sources" USING ("version_id")
 JOIN "sources" ON "version_sources"."source_id" = "sources"."id";
+
+-- @get_version_book_sources_for
+WITH "versions" AS &version_ids_in_set,
+     "books" AS &source_book_short_names
+SELECT "version_id", "books".*
+FROM "versions"
+JOIN (
+    SELECT "version_id", "book_id"
+    FROM "book_content_page_versions"
+  UNION
+    SELECT "version_id", "book_id"
+    FROM "book_content_pages"
+    JOIN "set_content_items" ON "book_content_pages"."set_id" = "set_content_items"."set_id"
+) AS "versions_in_books" USING ("version_id")
+JOIN "books" ON "versions_in_books"."book_id" = "books"."id";
 
 -- @get_version_arrangers_for
 WITH "versions" AS &version_ids_in_set,

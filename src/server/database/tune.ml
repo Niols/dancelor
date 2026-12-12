@@ -16,9 +16,17 @@ let get_dances_for db tune_ids =
   Utils.fold_to_get_list (Tune_sql.Fold.get_dances_for db ~tune_ids) (fun k ~tune_id ~id -> dance_sql_to_row ~id ~devisers: (devisers_for id) ~k: (k tune_id))
 
 let get_versions_for db tune_ids =
-  let%lwt sources_for = Utils.fold_to_get_list (Tune_sql.Fold.get_sources_for_versions_of db ~tune_ids) (fun k ~version_id -> source_sql_to_short_name ~k: (k version_id)) in
+  let%lwt source_sources_for = Utils.fold_to_get_list (Tune_sql.Fold.get_source_sources_for_versions_of db ~tune_ids) (fun k ~version_id -> source_sql_to_short_name ~k: (k version_id)) in
+  let%lwt book_sources_for = Utils.fold_to_get_list (Tune_sql.Fold.get_book_sources_for_versions_of db ~tune_ids) (fun k ~version_id -> book_sql_to_short_name ~k: (k version_id)) in
   let%lwt arrangers_for = Utils.fold_to_get_list (Tune_sql.Fold.get_arrangers_for_versions_of db ~tune_ids) (fun k ~version_id -> person_sql_to_name ~k: (k version_id)) in
-  Utils.fold_to_get_list (Tune_sql.Fold.get_versions_for db ~tune_ids) (fun k ~id ~tune_id -> tune_sql_to_version_row_without_tune ~id ~arrangers: (arrangers_for id) ~sources: (sources_for id) ~k: (k tune_id))
+  Utils.fold_to_get_list (Tune_sql.Fold.get_versions_for db ~tune_ids) (fun k ~id ~tune_id ->
+    tune_sql_to_version_row_without_tune
+      ~id
+      ~arrangers: (arrangers_for id)
+      ~source_sources: (source_sources_for id)
+      ~book_sources: (book_sources_for id)
+      ~k: (k tune_id)
+  )
 
 let get_composers_for db tune_ids =
   Utils.fold_to_get_list (Tune_sql.Fold.get_composers_for db ~tune_ids) (fun k ~tune_id -> person_sql_to_name ~k: (k tune_id))

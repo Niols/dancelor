@@ -3,10 +3,15 @@ open Madge
 open Model
 open Search
 
+type publisher_agrees =
+  | Book_publisher of Book_name.t
+  | Source_publisher of Source_name.t
+[@@deriving yojson]
+
 type copyright_response_reason =
   | Connected
   | Composer_agrees
-  | Publisher_agrees of Source_name.t
+  | Publisher_agrees of publisher_agrees
   | Non_copyrighted (** useful to make generic utilities working on copyrighted and non-copyrighted values *)
 [@@deriving yojson]
 

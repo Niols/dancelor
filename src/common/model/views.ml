@@ -72,9 +72,12 @@ module Source_view = struct
 end
 
 module Tune_view = struct
+  type sources = Version_row.sources
+  [@@deriving yojson]
+
   type version_row_without_tune = {
     id: Version_id.t;
-    sources: Source_short_name.t list; [@default []]
+    sources: sources;
     disambiguation: string option; [@default None]
     arrangers: Person_name.t list; [@default []]
     content: Version_row.content;
@@ -109,13 +112,7 @@ module Tune_view = struct
 end
 
 module Version_view = struct
-  type content =
-    | No_content
-    | Destructured of {default_structure: Version_content.Structure.t}
-    | Monolithic of {bars: int; structure: Version_content.Structure.t}
-  [@@deriving yojson]
-
-  type source = {
+  type source_source = {
     id: Source_id.t;
     name: string;
     structure: Version_content.Structure.t;
@@ -123,19 +120,29 @@ module Version_view = struct
   }
   [@@deriving yojson]
 
-  let source_id s = s.id
-  let source_name s = s.name
-  let source_structure s = s.structure
-  let source_details s = s.details
-
-  let source_to_name : source -> Source_name.t = fun {id; name; _} ->
+  let source_source_to_name {id; name; _} : Source_name.t =
     {id; name}
+
+  type book_source = Book_name.t
+  [@@deriving yojson]
+
+  type sources = {
+    sources: source_source list; [@default []]
+    books: book_source list; [@default []]
+  }
+  [@@deriving yojson]
+
+  type content =
+    | No_content
+    | Destructured of {default_structure: Version_content.Structure.t}
+    | Monolithic of {bars: int; structure: Version_content.Structure.t}
+  [@@deriving yojson]
 
   type t = {
     id: Version_id.t;
     tune: Tune_view.t;
     key: Music.Key.t;
-    sources: source list; [@default []]
+    sources: sources;
     arrangers: Person_name.t list; [@default []]
     remark: string option; [@default None]
     disambiguation: string option; [@default None]
@@ -192,6 +199,7 @@ module Book_view = struct
   type t = {
     id: Book_id.t;
     name: string;
+    short_name: string option; [@default None]
     authors: Person_name.t list; [@default []]
     date: Partial_date.t option; [@default None]
     contents: page list;
@@ -200,8 +208,16 @@ module Book_view = struct
     scddb_id: int option; [@default None]
     warnings: warning list; [@default []]
     permission: Permission.t;
+    description: string option; [@default None]
+    is_source: bool; [@default false]
   }
   [@@deriving yojson, fields]
+
+  let to_name : t -> Book_name.t = fun {id; name; _} ->
+    {id; name}
+
+  let to_short_name : t -> Book_short_name.t = fun {id; name; short_name; _} ->
+    {id; short_name = Option.value short_name ~default: name}
 end
 
 module User_view = struct

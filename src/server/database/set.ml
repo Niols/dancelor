@@ -11,8 +11,11 @@ module Set_sql = Set_sql.Sqlgg(Sqlgg_postgresql)
 let get_tune_composers_for db set_ids =
   Utils.fold_to_get_list (Set_sql.Fold.get_tune_composers_for db ~set_ids) (fun k ~tune_id -> person_sql_to_name ~k: (k tune_id))
 
-let get_version_sources_for db set_ids =
-  Utils.fold_to_get_list (Set_sql.Fold.get_version_sources_for db ~set_ids) (fun k ~version_id -> source_sql_to_short_name ~k: (k version_id))
+let get_version_source_sources_for db set_ids =
+  Utils.fold_to_get_list (Set_sql.Fold.get_version_source_sources_for db ~set_ids) (fun k ~version_id -> source_sql_to_short_name ~k: (k version_id))
+
+let get_version_book_sources_for db set_ids =
+  Utils.fold_to_get_list (Set_sql.Fold.get_version_book_sources_for db ~set_ids) (fun k ~version_id -> book_sql_to_short_name ~k: (k version_id))
 
 let get_version_arrangers_for db set_ids =
   Utils.fold_to_get_list (Set_sql.Fold.get_version_arrangers_for db ~set_ids) (fun k ~version_id -> person_sql_to_name ~k: (k version_id))
@@ -25,7 +28,8 @@ let get_conceptors_for db set_ids =
 
 let get_content_for db set_ids =
   let%lwt tune_composers_for = get_tune_composers_for db set_ids in
-  let%lwt version_sources_for = get_version_sources_for db set_ids in
+  let%lwt version_source_sources_for = get_version_source_sources_for db set_ids in
+  let%lwt version_book_sources_for = get_version_book_sources_for db set_ids in
   let%lwt version_arrangers_for = get_version_arrangers_for db set_ids in
   Utils.fold_to_get_list
     (Set_sql.Fold.get_content_for db ~set_ids)
@@ -57,7 +61,8 @@ let get_content_for db set_ids =
           ~tune_name
           ~tune_kind
           ~tune_composers: (tune_composers_for tune_id)
-          ~sources: (version_sources_for version_id)
+          ~source_sources: (version_source_sources_for version_id)
+          ~book_sources: (version_book_sources_for version_id)
           ~arrangers: (version_arrangers_for version_id)
           ~k: Fun.id
       in

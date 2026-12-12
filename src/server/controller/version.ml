@@ -19,6 +19,7 @@ end)
     protected by copyright, so we check whether the composer or the publisher of
     the tune agree on this publication *)
 let with_copyright_check env (version : Version_view.t) f =
+  let actor_id = Environment.actor_id env in
   let%lwt connected = Shared.is_connected env in
   let%lwt composer_agrees =
     let%lwt composers = Lwt_list.map_p (Option.get <%> Database.Person.get_view % Person_name_with_details.id) version.tune.composers in
@@ -30,23 +31,52 @@ let with_copyright_check env (version : Version_view.t) f =
     )
   in
   let%lwt publisher_agrees =
-    let source_editors_agree (source : Source_view.t) =
-      let%lwt editors = Lwt_list.map_s (Option.get <%> Database.Person.get_view % Person_name.id) source.editors in
-      lwt @@ List.exists Person_view.published_tunes_are_public editors
+    let%lwt book_publisher_agrees =
+      let book_editors_agree (book : Book_view.t) =
+        let%lwt editors = Lwt_list.map_s (Option.get <%> Database.Person.get_view % Person_name.id) book.authors in
+        lwt @@ List.exists Person_view.published_tunes_are_public editors
+      in
+      Lwt_list.filter_map_s
+        (fun ({id; _}: Version_view.book_source) ->
+          let%lwt book = Option.get <$> Database.Book.get_view ~actor_id id in
+          if%lwt book_editors_agree book then
+            lwt_some (Book_view.to_name book)
+          else
+            lwt_none
+        )
+        version.sources.books
     in
-    Lwt_list.filter_s source_editors_agree =<< (Lwt_list.map_p (Option.get <%> Database.Source.get_view % Version_view.source_id) version.sources)
+    let%lwt source_publisher_agrees =
+      let source_editors_agree (source : Source_view.t) =
+        let%lwt editors = Lwt_list.map_s (Option.get <%> Database.Person.get_view % Person_name.id) source.editors in
+        lwt @@ List.exists Person_view.published_tunes_are_public editors
+      in
+      Lwt_list.filter_map_s
+        (fun ({id; _}: Version_view.source_source) ->
+          let%lwt source = Option.get <$> Database.Source.get_view id in
+          if%lwt source_editors_agree source then
+            lwt_some (Source_view.to_name source)
+          else
+            lwt_none
+        )
+        version.sources.sources
+    in
+    match book_publisher_agrees, source_publisher_agrees with
+    | [], [] -> lwt_none
+    | book :: _, _ -> lwt_some @@ Endpoints.Version.Book_publisher book
+    | [], source :: _ -> lwt_some @@ Endpoints.Version.Source_publisher source
   in
   (* let's see if we have a reason to agree to showing this version's content;
      if the composer (and arranger) agrees, that's it; otherwise, if there is a
-     source and the publisher agrees, that's is; and finally, if we are
+     book or a source and the publisher agrees, that's is; and finally, if we are
      connected, we get a pass (for now) *)
   let reason =
     if composer_agrees then
       Some Endpoints.Version.Composer_agrees
     else
       match publisher_agrees with
-      | source :: _ -> Some (Endpoints.Version.Publisher_agrees (Source_view.to_name source))
-      | [] ->
+      | Some publisher_agrees -> Some (Endpoints.Version.Publisher_agrees publisher_agrees)
+      | None ->
         if connected then
           Some Endpoints.Version.Connected
         else None

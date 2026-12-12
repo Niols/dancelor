@@ -152,12 +152,15 @@ let set_sql_to_form
 let book_sql_to_form
     ~id
     ~name
+    ~short_name
+    ~description
     ~date
     ~authors
     ~contents
     ~remark
     ~sources
     ~scddb_id
+    ~is_source
     ~(k : (Book_id.t, Book_form.t) With_id.t -> 'w)
     : 'w
   =
@@ -165,12 +168,15 @@ let book_sql_to_form
     id;
     form = {
       name = NEString.of_string_exn name;
+      short_name = Option.map NEString.of_string_exn short_name;
+      description;
       date = Option.map (Option.get % Partial_date.from_string) date;
       authors;
       contents;
       remark = Option.map NEString.of_string_exn remark;
       sources;
       scddb_id = Option.map Int64.to_int scddb_id;
+      is_source;
     };
   }
 

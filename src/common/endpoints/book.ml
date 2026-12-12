@@ -17,6 +17,7 @@ type (_, _, _) t =
   | Delete : (Book_id.t -> 'w, 'w, unit) t
   | Build_pdf : (Book_id.t -> Book_parameters.t -> Rendering_parameters.t -> 'w, 'w, Job_id.t Job.registration_response) t
   | Build_zip : (Book_id.t -> Book_parameters.t -> Rendering_parameters.t -> 'w, 'w, Job_id.t Job.registration_response) t
+  | Cover : (Book_id.t -> 'w, 'w, Void.t) t
 [@@deriving madge]
 
 let route : type a w r. (a, w, r) t -> (a, w, r) route =
@@ -35,3 +36,4 @@ let route : type a w r. (a, w, r) t -> (a, w, r) route =
     | Delete -> variable (module Book_id) @@ delete (module JUnit)
     | Build_pdf -> literal "build-pdf" @@ variable (module Book_id) @@ query_json_def "parameters" (module Book_parameters) ~eq: Book_parameters.equal ~def: Book_parameters.none @@ query_json_def "rendering-parameters" (module Rendering_parameters) ~eq: Rendering_parameters.equal ~def: Rendering_parameters.none @@ post (module Job.Registration_response(Job_id))
     | Build_zip -> literal "build-zip" @@ variable (module Book_id) @@ query_json_def "parameters" (module Book_parameters) ~eq: Book_parameters.equal ~def: Book_parameters.none @@ query_json_def "rendering-parameters" (module Rendering_parameters) ~eq: Rendering_parameters.equal ~def: Rendering_parameters.none @@ post (module Job.Registration_response(Job_id))
+    | Cover -> variable (module Book_id) @@ literal "cover.webp" @@ void ()
