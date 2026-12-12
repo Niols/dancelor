@@ -2141,6 +2141,61 @@ WHERE "book_sources"."book_id" = "books"."id";
 ALTER TABLE "books"
   ALTER COLUMN "is_source" SET NOT NULL;
 
+-- @m089_2026_11_books_as_sources__insert_from_sources
+INSERT INTO books (
+    "is_source",
+    "id",
+    "name",
+    "short_name",
+    "date",
+    "scddb_id",
+    "description"
+)
+SELECT
+    TRUE AS "is_source",
+    "sources"."id", -- NOTE: reuse the id; will change its type in the "entities" supertable
+    "sources"."name",
+    "sources"."short_name",
+    "sources"."date",
+    "sources"."scddb_id",
+    "sources"."description",
+FROM "sources"
+WHERE NOT EXISTS (SELECT 1 FROM "book_sources" WHERE "book_sources"."source_id" = "sources"."id");
+
+-- @m089_2026_11_books_as_sources__insert_from_sources
+INSERT INTO books (
+    "is_source",
+    "id",
+    "name",
+    "short_name",
+    "date",
+    "scddb_id",
+    "description"
+)
+SELECT
+    TRUE AS "is_source",
+    "sources"."id", -- NOTE: reuse the id; will change its type in the "entities" supertable
+    "sources"."name",
+    "sources"."short_name",
+    "sources"."date",
+    "sources"."scddb_id",
+    "sources"."description",
+FROM "sources"
+WHERE NOT EXISTS (SELECT 1 FROM "book_sources" WHERE "book_sources"."source_id" = "sources"."id");
+
+-- @m089_2026_11_books_as_sources__change_entities_types
+UPDATE "entities"
+SET "type" = 'Book'
+WHERE "type" = 'Source';
+
+
+
+
+
+
+
+
+
 -- @m089_2026_11_books_as_sources__create_covers_table
 CREATE TABLE "book_covers" (
     "book_id" VARCHAR(14) NOT NULL,

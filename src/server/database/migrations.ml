@@ -1220,6 +1220,8 @@ let migrations : migration list = [
     Migrations_sql.m089_2026_11_books_as_sources__set_is_source_false;
     Migrations_sql.m089_2026_11_books_as_sources__fill_from_sources;
     Migrations_sql.m089_2026_11_books_as_sources__set_not_null_is_source;
+    Migrations_sql.m089_2026_11_books_as_sources__insert_from_sources;
+    Migrations_sql.m089_2026_11_books_as_sources__change_entities_types
     Migrations_sql.m089_2026_11_books_as_sources__create_covers_table;
     Migrations_sql.m089_2026_11_books_as_sources__create_covers_index;
     Migrations_sql.m089_2026_11_books_as_sources__fill_covers_table;
