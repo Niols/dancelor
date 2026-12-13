@@ -10,7 +10,6 @@ end
 module Untagged_id_conv = Make_id_conv(Untagged)
 module Person_id_conv = Make_id_conv(Person_tag)
 module Dance_id_conv = Make_id_conv(Dance_tag)
-module Source_id_conv = Make_id_conv(Source_tag)
 module Tune_id_conv = Make_id_conv(Tune_tag)
 module Version_id_conv = Make_id_conv(Version_tag)
 module Set_id_conv = Make_id_conv(Set_tag)

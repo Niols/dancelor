@@ -1,7 +1,6 @@
 open Nes
 open Dancelor_common
 
-module Source = Source
 module Person = Person
 module Set = Set
 module Book = Book
@@ -16,7 +15,6 @@ module Log = (val Logs.src_log @@ Logs.Src.create "server.controller": Logs.LOG)
 
 let dispatch : type a r. Environment.t -> (a, r Lwt.t, r) Endpoints.Api.t -> a = fun env endpoint ->
   match endpoint with
-  | Source endpoint -> Source.dispatch env endpoint
   | Person endpoint -> Person.dispatch env endpoint
   | Book endpoint -> Book.dispatch env endpoint
   | Version endpoint -> Version.dispatch env endpoint

@@ -16,7 +16,6 @@ end
 
 module Person_id = Make(Person_tag)
 module Dance_id = Make(Dance_tag)
-module Source_id = Make(Source_tag)
 module Tune_id = Make(Tune_tag)
 module Version_id = Make(Version_tag)
 module Set_id = Make(Set_tag)
@@ -28,7 +27,6 @@ module Resource_id = struct
   type t = [
     | `Person of Person_id.t
     | `Dance of Dance_id.t
-    | `Source of Source_id.t
     | `Tune of Tune_id.t
     | `Version of Version_id.t
     | `Set of Set_id.t
@@ -40,7 +38,6 @@ module Resource_id = struct
     match type_ with
     | `Person -> `Person (Id.unsafe_coerce id)
     | `Dance -> `Dance (Id.unsafe_coerce id)
-    | `Source -> `Source (Id.unsafe_coerce id)
     | `Tune -> `Tune (Id.unsafe_coerce id)
     | `Version -> `Version (Id.unsafe_coerce id)
     | `Set -> `Set (Id.unsafe_coerce id)
@@ -68,7 +65,6 @@ module Entity_id = struct
   let to_untagged : [< t] -> Untagged.t Id.t = function
     | `Person x -> Id.unsafe_coerce x
     | `Dance x -> Id.unsafe_coerce x
-    | `Source x -> Id.unsafe_coerce x
     | `Tune x -> Id.unsafe_coerce x
     | `Version x -> Id.unsafe_coerce x
     | `Set x -> Id.unsafe_coerce x

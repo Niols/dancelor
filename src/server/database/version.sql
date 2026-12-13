@@ -62,39 +62,6 @@ INSERT INTO "version_arrangers" (
     @arranger_id
 );
 
--- @get_sources
-SELECT
-    "source_id",
-    "structure",
-    "details"
-FROM "version_sources"
-WHERE "version_id" = @version_id;
-
--- @get_all_sources
-SELECT
-    "version_id",
-    "source_id",
-    "structure",
-    "details"
-FROM "version_sources";
-
--- @delete_all_sources
-DELETE FROM "version_sources"
-WHERE "version_id" = @version_id;
-
--- @add_one_source
-INSERT INTO "version_sources" (
-    "version_id",
-    "source_id",
-    "structure",
-    "details"
-) VALUES (
-    @version_id,
-    @source_id,
-    @structure,
-    @details
-);
-
 -- @get_destructured_parts_for
 SELECT
     "version_id",
@@ -256,7 +223,6 @@ JOIN "tunes" ON "versions"."tune_id" = "tunes"."id"
 WHERE
     (@terms = '' OR @terms <% "tunes"."name" OR make_name_search(@terms) <% "name_search")
     AND { "key" IN @key }?
-    AND @source { Some { EXISTS (SELECT 1 FROM "version_sources" WHERE "version_id" = "versions"."id" AND "source_id" IN @source) } | None { TRUE } }
     AND { "tune_kind" IN @tune_kind }?
     AND @tune_composer { Some { EXISTS (SELECT 1 FROM "tune_composers" WHERE "tune_id" = "versions"."tune_id" AND "composer_id" IN @tune_composer) } | None { TRUE } }
 ORDER BY "score" DESC, "name_search" ASC, "name" ASC, "id" ASC;
@@ -291,25 +257,32 @@ FROM "version_arrangers"
 JOIN "persons" ON "version_arrangers"."arranger_id" = "persons"."id"
 WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
 
--- @get_sources_for
-WITH "sources" AS &source_short_names
-SELECT "version_id", "sources".*
-FROM "version_sources"
-JOIN "sources" ON "version_sources"."source_id" = "sources"."id"
+-- @get_book_sources_for
+WITH "books" AS &source_book_short_names
+SELECT "version_id", "books".*
+FROM (
+    SELECT "version_id", "book_id"
+    FROM "book_content_page_versions"
+  UNION
+    SELECT "version_id", "book_id"
+    FROM "book_content_pages"
+    JOIN "set_content_items" ON "book_content_pages"."set_id" = "set_content_items"."set_id"
+) AS "versions_in_books"
+JOIN "books" ON "versions_in_books"."book_id" = "books"."id"
 WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
 
--- @get_version_sources_for
-WITH "sources" AS &source_names
-SELECT "version_id", "sources".*, "structure", "details"
-FROM "version_sources"
-JOIN "sources" ON "version_sources"."source_id" = "sources"."id"
-WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
-
--- @get_version_form_sources_for
-WITH "sources" AS &source_rows
-SELECT "version_id", "sources".*, "structure", "details"
-FROM "version_sources"
-JOIN "sources" ON "version_sources"."source_id" = "sources"."id"
+-- @get_version_book_sources_for
+WITH "books" AS &source_book_names
+SELECT "version_id", "books".*
+FROM (
+    SELECT "version_id", "book_id"
+    FROM "book_content_page_versions"
+  UNION
+    SELECT "version_id", "book_id"
+    FROM "book_content_pages"
+    JOIN "set_content_items" ON "book_content_pages"."set_id" = "set_content_items"."set_id"
+) AS "versions_in_books"
+JOIN "books" ON "versions_in_books"."book_id" = "books"."id"
 WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
 
 -- @get_tune_extra_names_for
@@ -327,14 +300,6 @@ FROM "recommended_tunes"
 JOIN "tunes" USING ("tune_id")
 JOIN "dance_devisers" USING ("dance_id")
 JOIN "persons" ON "dance_devisers"."deviser_id" = "persons"."id";
-
--- @get_editors_for_sources_of
-WITH "persons" AS &person_rows
-SELECT "source_id", "persons".*
-FROM "version_sources"
-JOIN "source_editors" USING ("source_id")
-JOIN "persons" ON "source_editors"."person_id" = "persons"."id"
-WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
 
 -- @get_dances_for
 WITH "tunes" AS &tune_ids_for_versions,
@@ -356,14 +321,21 @@ WHERE EXISTS (
 	AND @version_ids { One_of { "this_version"."id" IN @version_ids } | All { TRUE } }
 );
 
--- @get_sources_for_other_versions_of
-WITH "sources" AS &source_short_names
+-- @get_book_sources_for_other_versions_of
+WITH "books" AS &source_book_short_names
 SELECT
     "version_id",
-    "sources".*
-FROM "version_sources"
-JOIN "versions" ON "version_sources"."version_id" = "versions"."id"
-JOIN "sources" ON "version_sources"."source_id" = "sources"."id"
+    "books".*
+FROM (
+    SELECT "version_id", "book_id"
+    FROM "book_content_page_versions"
+  UNION
+    SELECT "version_id", "book_id"
+    FROM "book_content_pages"
+    JOIN "set_content_items" ON "book_content_pages"."set_id" = "set_content_items"."set_id"
+) AS "versions_in_books"
+JOIN "versions" ON "versions_in_books"."version_id" = "versions"."id"
+JOIN "books" ON "versions_in_books"."book_id" = "books"."id"
 WHERE EXISTS (
     SELECT 1
     FROM "versions" AS "this_version"

@@ -28,28 +28,6 @@ module Person_form = struct
     {id; name = NEString.to_string name}
 end
 
-module Source_form = struct
-  type t = {
-    name: NEString.t;
-    short_name: NEString.t option;
-    editors: Person_row.t list;
-    scddb_id: int option;
-    description: string option;
-    date: Partial_date.t option;
-  }
-  [@@deriving eq, yojson]
-
-  let to_name id {name; _} : Source_name.t =
-    {id; name = NEString.to_string name}
-
-  let to_row id {name; date; editors; _} : Source_row.t = {
-    id;
-    name = NEString.to_string name;
-    date;
-    editors;
-  }
-end
-
 module Dance_form = struct
   type t = {
     names: NEString.t NEList.t;
@@ -105,25 +83,9 @@ module Tune_form = struct
 end
 
 module Version_form = struct
-  type source = {
-    source: Source_row.t;
-    structure: Version_content.Structure.t;
-    details: NEString.t option;
-  }
-  [@@deriving eq, yojson, show {with_path = false}]
-
-  let source_to_name {source = {id; name; _}; _} : Source_name.t =
-    {id; name}
-
-  let source_to_short_name {source = {id; name; _}; _} : Source_short_name.t = {
-    id;
-    short_name = name; (* FIXME: that's bad *)
-  }
-
   type t = {
     tune: Tune_row.t;
     key: Music.Key.t;
-    sources: source list;
     arrangers: Person_row.t list;
     remark: NEString.t option;
     disambiguation: NEString.t option;
@@ -139,10 +101,10 @@ module Version_form = struct
     | Destructured _ -> Destructured
     | Monolithic {lilypond = _; bars; structure} -> Monolithic {bars; structure}
 
-  let to_row id {tune; sources; disambiguation; arrangers; content; _} : Version_row.t = {
+  let to_row id {tune; disambiguation; arrangers; content; _} : Version_row.t = {
     id;
     tune;
-    sources = List.map source_to_short_name sources;
+    sources = {books = []};
     disambiguation = Option.map NEString.to_string disambiguation;
     arrangers;
     content = content_to_row_content content;
@@ -185,12 +147,14 @@ module Book_form = struct
 
   type t = {
     name: NEString.t;
+    short_name: NEString.t option;
+    description: string option;
     authors: Person_row.t list;
     date: Partial_date.t option;
     contents: page list;
     remark: NEString.t option;
-    sources: Source_row.t list;
     scddb_id: int option;
+    is_source: bool;
   }
   [@@deriving eq, yojson]
 

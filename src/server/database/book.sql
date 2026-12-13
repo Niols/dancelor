@@ -2,24 +2,33 @@
 INSERT INTO "books" (
     "id",
     "name",
+    "short_name",
+    "description",
     "date",
     "remark",
-    "scddb_id"
+    "scddb_id",
+    "is_source"
 ) VALUES (
     @id,
     @name,
+    @short_name,
+    @description,
     @date,
     @remark,
-    @scddb_id
+    @scddb_id,
+    @is_source
 );
 
 -- @update
 UPDATE "books"
 SET
     "name" = @name,
+    "short_name" = @short_name,
+    "description" = @description,
     "date" = @date,
     "remark" = @remark,
-    "scddb_id" = @scddb_id
+    "scddb_id" = @scddb_id,
+    "is_source" = @is_source
 WHERE "id" = @id;
 
 -- @delete
@@ -48,30 +57,6 @@ INSERT INTO "book_authors" (
 ) VALUES (
     @book_id,
     @author_id
-);
-
--- @get_sources
-SELECT "source_id"
-FROM "book_sources"
-WHERE "book_id" = @book_id;
-
--- @get_all_sources
-SELECT
-    "book_id",
-    "source_id"
-FROM "book_sources";
-
--- @delete_all_sources
-DELETE FROM "book_sources"
-WHERE "book_id" = @book_id;
-
--- @add_one_source
-INSERT INTO "book_sources" (
-    "book_id",
-    "source_id"
-) VALUES (
-    @book_id,
-    @source_id
 );
 
 -- @get_contents
@@ -238,9 +223,13 @@ WITH "entities" AS &viewable_entities
 SELECT
     "entities".*,
     "name",
+    "short_name",
+    "description",
     "date",
     "remark",
-    "scddb_id"
+    "scddb_id",
+    "is_source",
+    "cover" IS NOT NULL AS "has_cover"
 FROM "books"
 JOIN "entities" USING ("id")
 WHERE "id" = @id
@@ -251,9 +240,12 @@ WITH "entities" AS &viewable_entities
 SELECT
     "id",
     "name",
+    "short_name",
+    "description",
     "date",
     "remark",
-    "scddb_id"
+    "scddb_id",
+    "is_source"
 FROM "books"
 JOIN "entities" USING ("id")
 WHERE "id" = @id
@@ -295,32 +287,6 @@ SELECT
     "persons".*
 FROM "book_authors"
 JOIN "persons" ON "book_authors"."author_id" = "persons"."id"
-WHERE @book_ids { One_of { "book_id" IN @book_ids } | All { TRUE } };
-
--- @get_editors_for_sources_of
-WITH "persons" AS &person_rows
-SELECT "source_id", "persons".*
-FROM "book_sources"
-JOIN "source_editors" USING ("source_id")
-JOIN "persons" ON "source_editors"."person_id" = "persons"."id"
-WHERE @book_ids { One_of { "book_id" IN @book_ids } | All { TRUE } };
-
--- @get_sources_for
-WITH "sources" AS &source_names
-SELECT
-    "book_id",
-    "sources".*
-FROM "book_sources"
-JOIN "sources" ON "book_sources"."source_id" = "sources"."id"
-WHERE @book_ids { One_of { "book_id" IN @book_ids } | All { TRUE } };
-
--- @get_source_rows_for
-WITH "sources" AS &source_rows
-SELECT
-    "book_id",
-    "sources".*
-FROM "book_sources"
-JOIN "sources" ON "book_sources"."source_id" = "sources"."id"
 WHERE @book_ids { One_of { "book_id" IN @book_ids } | All { TRUE } };
 
 -- @get_content_for
@@ -419,13 +385,20 @@ JOIN "tune_composers" USING ("tune_id")
 JOIN "persons" ON "tune_composers"."composer_id" = "persons"."id"
 ORDER BY "tune_composers"."index";
 
--- @get_version_sources_for
+-- @get_version_book_sources_for
 WITH "versions" AS &version_ids_in_book,
-     "sources" AS &source_short_names
-SELECT "version_id", "sources".*
+     "books" AS &source_book_short_names
+SELECT "version_id", "books".*
 FROM "versions"
-JOIN "version_sources" USING ("version_id")
-JOIN "sources" ON "version_sources"."source_id" = "sources"."id";
+JOIN (
+    SELECT "version_id", "book_id"
+    FROM "book_content_page_versions"
+  UNION
+    SELECT "version_id", "book_id"
+    FROM "book_content_pages"
+    JOIN "set_content_items" ON "book_content_pages"."set_id" = "set_content_items"."set_id"
+) AS "versions_in_books" USING ("version_id")
+JOIN "books" ON "versions_in_books"."book_id" = "books"."id";
 
 -- @get_version_arrangers_for
 WITH "versions" AS &version_ids_in_book,
@@ -460,3 +433,8 @@ FROM "dance_devisers"
 JOIN "persons" ON "dance_devisers"."deviser_id" = "persons"."id"
 JOIN "dances" USING ("dance_id")
 ORDER BY "dance_devisers"."index";
+
+-- @get_cover
+SELECT "cover"
+FROM "books"
+WHERE "id" = @id;

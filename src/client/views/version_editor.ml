@@ -211,11 +211,11 @@ let content () =
 let editor =
   let open Bundle in
   group
-    ~wrap: (fun (tune, (key, (arrangers, (remark, (sources, (disambiguation, (content, ()))))))) ->
-      {Version_form.tune; key; arrangers; remark; sources; disambiguation; content}
+    ~wrap: (fun (tune, (key, (arrangers, (remark, (disambiguation, (content, ())))))) ->
+      {Version_form.tune; key; arrangers; remark; disambiguation; content}
     )
-    ~unwrap: (fun {Version_form.tune; key; arrangers; remark; sources; disambiguation; content} ->
-      (tune, (key, (arrangers, (remark, (sources, (disambiguation, (content, ())))))))
+    ~unwrap: (fun {Version_form.tune; key; arrangers; remark; disambiguation; content} ->
+      (tune, (key, (arrangers, (remark, (disambiguation, (content, ()))))))
     )
     ~check: Version_form.equal
     (
@@ -266,40 +266,6 @@ let editor =
         ~serialise: Fun.id
         ~validate: (S.const % ok)
         () ^::
-      Star.prepare
-        ~label: "Sources"
-        (
-          group
-            ~label: "Source"
-            ~stacking: No_label
-            ~wrap: (fun (source, (structure, (details, ()))) -> {Version_form.source; structure; details})
-            ~unwrap: (fun {Version_form.source; structure; details} -> (source, (structure, (details, ()))))
-            (
-              Selector.prepare
-                ~make_descr: (lwt % Source_row.name)
-                ~make_result: (Tables.source_row ?in_search: None)
-                ~label: "Source"
-                ~model_name: "source"
-                ~create_dialog_content: Source_editor.create_row
-                ~search: Api.source_search
-                ~id_to_yojson: Id.to_yojson'
-                ~id_of_yojson: Id.of_yojson'
-                ~serialise: Source_row.id
-                ~unserialise: (Api.call_or_option @@ Source Get_row)
-                () ^::
-              structure
-                ~label: "Structure in that particular source"
-                () ^::
-              Input.prepare_option
-                ~type_: Text
-                ~label: "FIXME"
-                ~placeholder: "eg. “for The Eightsome Reel” or “as a 2/4 reel”"
-                ~serialise: id
-                ~validate: (S.const % ok)
-                () ^::
-              nil
-            )
-        ) ^::
       Input.prepare_option
         ~type_: Text
         ~label: "Disambiguation"

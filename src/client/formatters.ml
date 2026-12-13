@@ -53,40 +53,6 @@ module Person = struct
     |> List.flatten
 end
 
-module Source = struct
-  let name ?(link = true) ?in_search (source : Source_name.t) =
-    if link then
-      a
-        ~a: [R.a_href @@ S.map (fun in_search -> Endpoints.Page.href_source ?in_search source.id) (switch_signal_option in_search)]
-        [txt source.name]
-    else
-      txt source.name
-
-  let name_row ?link ?in_search source =
-    name ?link ?in_search (Source_row.to_name source)
-
-  let short_name ?(link = true) ?in_search (source : Source_short_name.t) =
-    if link then
-      a
-        ~a: [R.a_href @@ S.map (fun in_search -> Endpoints.Page.href_source ?in_search source.id) (switch_signal_option in_search)]
-        [txt source.short_name]
-    else
-      txt source.short_name
-
-  let date_and_editors (source : Source_view.t) =
-    let date =
-      match source.date with
-      | None -> []
-      | Some date -> [txt (spf "Published %s" (Partial_date.to_pretty_string ~at: true date))]
-    in
-    let editors =
-      match source.editors with
-      | [] -> []
-      | editors -> (txt "by ") :: Person.names editors
-    in
-      (date @ [txt " "] @ editors)
-end
-
 module Dance = struct
   let name ?(link = true) ?in_search (dance : Dance_name.t) =
     if link then
@@ -138,6 +104,14 @@ module Tune = struct
       (txtf "%s by " @@ kind ~capitalised: true) :: Person.names_with_details composers
 end
 
+let book_short_name ?(link = true) ?in_search (book : Book_short_name.t) =
+  if link then
+    a
+      ~a: [R.a_href @@ S.map (fun in_search -> Endpoints.Page.href_book ?in_search book.id) (switch_signal_option in_search)]
+      [txt book.short_name]
+  else
+    txt book.short_name
+
 module Version = struct
   let id id =
     span [a ~a: [a_href @@ Endpoints.Page.href_version id] [txt @@ Id.to_string id]]
@@ -162,15 +136,18 @@ module Version = struct
 
   let name_disambiguation_and_sources ?links ?in_search ?in_set (version : Version_row.t) =
     let sources_block =
-      match version.sources with
+      match (* version.sources.sources, *) version.sources.books with
       | [] -> []
-      | _ ->
+      | books ->
         List.flatten [
-          [txt " (from "];
+          [txt " (in "];
           List.interspersei
             (fun _ -> txt ", ")
             ~last: (fun _ -> txt " and ")
-            (List.map (Source.short_name ?link: links) version.sources);
+            (
+              (* List.map (Source.short_name ?link: links) sources @ *)
+              List.map (book_short_name ?link: links) books
+            );
           [txt ")"];
         ]
     in

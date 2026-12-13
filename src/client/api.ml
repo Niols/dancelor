@@ -20,11 +20,6 @@ let person_search slice input =
   | Error msg -> lwt_error msg
   | Ok query -> ok <$> call_exn (Person Search) slice query
 
-let source_search slice input =
-  match Source_query.parse input with
-  | Error msg -> lwt_error msg
-  | Ok query -> ok <$> call_exn (Source Search) slice query
-
 let dance_search slice input =
   match Dance_query.parse input with
   | Error msg -> lwt_error msg

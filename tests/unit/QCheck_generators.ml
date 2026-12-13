@@ -70,11 +70,6 @@ module Model = struct
      context where we use their id; there, it is fine since [Id.gen] ignores its
      first argument. *)
 
-  module Source = struct
-    type t = Dancelor_common.Source_tag.t
-    let gen : t QCheck2.Gen.t = Gen.pure (Obj.magic 0)
-  end
-
   module Person = struct
     type t = Dancelor_common.Person_tag.t
     let gen : t QCheck2.Gen.t = Gen.pure (Obj.magic 0)

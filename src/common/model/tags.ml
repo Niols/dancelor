@@ -26,7 +26,6 @@ end
 module Untagged = Make(struct let module_name = "Untagged" end)
 
 module Person_tag = Make(struct let module_name = "Person_tag" end)
-module Source_tag = Make(struct let module_name = "Source_tag" end)
 module Dance_tag = Make(struct let module_name = "Dance_tag" end)
 module Tune_tag = Make(struct let module_name = "Tune_tag" end)
 module Version_tag = Make(struct let module_name = "Version_tag" end)
@@ -43,7 +42,6 @@ module Resource_type = struct
   type t = [
     | `Person
     | `Dance
-    | `Source
     | `Tune
     | `Version
     | `Set
@@ -68,7 +66,6 @@ module Entity_type = struct
   let classify : t -> (Resource_type.t, Principal_type.t) resource_or_principal = function
     | `Person -> Resource `Person
     | `Dance -> Resource `Dance
-    | `Source -> Resource `Source
     | `Tune -> Resource `Tune
     | `Version -> Resource `Version
     | `Set -> Resource `Set

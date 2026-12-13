@@ -28,22 +28,6 @@ module Dance_name = struct
   [@@deriving eq, yojson, fields, show {with_path = false}]
 end
 
-module Source_name = struct
-  type t = {
-    id: Source_id.t;
-    name: string;
-  }
-  [@@deriving eq, yojson, fields, show {with_path = false}]
-end
-
-module Source_short_name = struct
-  type t = {
-    id: Source_id.t;
-    short_name: string;
-  }
-  [@@deriving eq, yojson, fields, show {with_path = false}]
-end
-
 module Tune_name = struct
   type t = {
     id: Tune_id.t;
@@ -72,6 +56,14 @@ module Book_name = struct
   type t = {
     id: Book_id.t;
     name: string;
+  }
+  [@@deriving eq, yojson, fields, show {with_path = false}]
+end
+
+module Book_short_name = struct
+  type t = {
+    id: Book_id.t;
+    short_name: string;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 end

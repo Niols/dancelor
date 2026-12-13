@@ -107,14 +107,6 @@ let set_description (set : Set_view.t) =
   in
   spf "%s%s." kind_conceptors tunes
 
-let source_description (source : Source_view.t) =
-  let published =
-    match source.date with
-    | None -> ""
-    | Some date -> spf ", published %s" (Partial_date.to_pretty_string ~at: true date)
-  in
-  spf "Source by %s%s." (list Person_name.name source.editors) published
-
 let user_description (_user : User_view.t) =
   "User." (* FIXME *)
 
@@ -200,14 +192,6 @@ let get_page_info env uri =
         let%lwt set = Controller.dispatch env endpoint set_id in
         let description = set_description set in
         return_page_info ~title: set.name ~parent_title: "Set" ~description ~canonical_url endpoint set
-      )
-    | Source View ->
-      (fun _in_search source_id ->
-        let canonical_url = make_canonical_url (Source View) None source_id in
-        let endpoint : _ Endpoints.Api.t = Source Get_view in
-        let%lwt source = Controller.dispatch env endpoint source_id in
-        let description = source_description source in
-        return_page_info ~title: source.name ~parent_title: "Source" ~description ~canonical_url endpoint source
       )
     | User View ->
       (fun user_id ->
@@ -355,7 +339,6 @@ let nav_item_create env =
                 [
                   (Icon.Person, href (Person Add), "Person");
                   (Icon.Dance, href (Dance Add), "Dance");
-                  (Icon.Source, href (Source Add), "Source");
                   (Icon.Tune, href (Tune Add), "Tune");
                   (Icon.Version, href (Version Add) None, "Version");
                   (Icon.Set, href (Set Add), "Set");

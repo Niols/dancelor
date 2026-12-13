@@ -10,9 +10,6 @@ let person_sql_to_tune_composer ~id ~name ~details ~(k : Tune_form.composer -> '
     details = Option.map NEString.of_string_exn details;
   }
 
-let source_sql_to_row ~id ~name ~date ~editors ~(k : Source_row.t -> 'w) : 'w =
-  k {id; name; date = Option.map (Option.get % Partial_date.from_string) date; editors}
-
 let dance_sql_to_row ~id ~name ~kind ~devisers ~disambiguation ~(k : Dance_row.t -> 'w) : 'w =
   k {
     id;
@@ -27,7 +24,7 @@ let tune_sql_to_row ~id ~name ~kind ~composers ~(k : Tune_row.t -> 'w) : 'w =
 
 let version_sql_to_row
     ~id
-    ~sources
+    ~book_sources
     ~arrangers
     ~tune_composers
     ~disambiguation
@@ -53,7 +50,7 @@ let version_sql_to_row
   k {
     id;
     tune = tune_sql_to_row ~id: tune_id ~name: tune_name ~kind: tune_kind ~composers: tune_composers ~k: Fun.id;
-    sources;
+    sources = {books = book_sources};
     disambiguation;
     arrangers;
     content;

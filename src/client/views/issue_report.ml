@@ -8,7 +8,6 @@ include Endpoints.Page.Make_describe(struct
   type env = unit
   let get_person_name () = Person_row.name <%> Api.call_exn (Person Get_row)
   let get_dance_name () = Dance_row.name <%> Api.call_exn (Dance Get_row)
-  let get_source_name () = Source_row.name <%> Api.call_exn (Source Get_row)
   let get_tune_name () = Tune_row.name <%> Api.call_exn (Tune Get_row)
   let get_version_name () = Tune_row.name % Version_row.tune <%> Api.call_exn (Version Get_row)
   let get_set_name () = Set_row.name <%> Api.call_exn (Set Get_row)

@@ -48,18 +48,6 @@ module Dance_row = struct
   let to_name : t -> Dance_name.t = fun {id; name; _} -> {id; name}
 end
 
-module Source_row = struct
-  type t = {
-    id: Source_id.t;
-    name: string;
-    date: Partial_date.t option; [@default None]
-    editors: Person_name.t list; [@default []]
-  }
-  [@@deriving eq, yojson, fields, show {with_path = false}]
-
-  let to_name : t -> Source_name.t = fun {id; name; _} -> {id; name}
-end
-
 module Tune_row = struct
   type t = {
     id: Tune_id.t;
@@ -73,6 +61,11 @@ module Tune_row = struct
 end
 
 module Version_row = struct
+  type sources = {
+    books: Book_short_name.t list; [@default []]
+  }
+  [@@deriving eq, yojson, show {with_path = false}]
+
   type content =
     | No_content
     | Destructured
@@ -82,7 +75,7 @@ module Version_row = struct
   type t = {
     id: Version_id.t;
     tune: Tune_row.t;
-    sources: Source_short_name.t list; [@default []]
+    sources: sources;
     disambiguation: string option; [@default None]
     arrangers: Person_name.t list; [@default []]
     content: content;
@@ -124,7 +117,6 @@ module Resource_row = struct
   type t = [
     | `Person of Person_row.t
     | `Dance of Dance_row.t
-    | `Source of Source_row.t
     | `Tune of Tune_row.t
     | `Version of Version_row.t
     | `Set of Set_row.t
@@ -135,7 +127,6 @@ module Resource_row = struct
   let to_id : t -> Resource_id.t = function
     | `Person p -> `Person p.id
     | `Dance d -> `Dance d.id
-    | `Source s -> `Source s.id
     | `Tune t -> `Tune t.id
     | `Version v -> `Version v.id
     | `Set s -> `Set s.id
@@ -162,7 +153,6 @@ module Entity_row = struct
   let classify : t -> (Resource_row.t, Principal_row.t) resource_or_principal = function
     | `Person x -> Resource (`Person x)
     | `Dance x -> Resource (`Dance x)
-    | `Source x -> Resource (`Source x)
     | `Tune x -> Resource (`Tune x)
     | `Version x -> Resource (`Version x)
     | `Set x -> Resource (`Set x)

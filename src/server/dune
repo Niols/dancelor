@@ -20,11 +20,14 @@
   uri)
  (preprocess
   (pps
+   ppx_blob
    lwt_ppx
    ppx_deriving.std
    ppx_deriving_yojson
    ppx_fields_conv
-   ppx_variants_conv)))
+   ppx_variants_conv))
+ (preprocessor_deps
+  (glob_files database/migrations/*.sql)))
 
 (install
  (section share)

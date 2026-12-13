@@ -27,19 +27,6 @@ let format_forbidden f = function
 let part_row ?classes ?onclick ?(prefix = []) ?(suffix = []) title =
   row ?classes ?onclick (prefix @ [td ~a: [a_colspan 3] [txt title]] @ suffix)
 
-let source_row ?classes ?onclick ?in_search ?(prefix = []) ?(suffix = []) (source : Source_row.t) =
-  row
-    ?classes
-    ?onclick
-    (
-      prefix @
-      [td [Formatters.Source.name_row ~link: (onclick = None) ?in_search source];
-      td [txt @@ Option.fold ~none: "" ~some: (Partial_date.to_pretty_string ~short: true) source.date];
-      td (Formatters.Person.names ~links: (onclick = None) ~short: true source.editors);
-      ] @
-      suffix
-    )
-
 let person_row ?classes ?onclick ?in_search ?(prefix = []) ?(suffix = []) (person : Person_row.t) =
   row
     ?classes
@@ -279,7 +266,6 @@ let entity_row ?classes ?onclick ?(prefix = []) ?(permission_suffix = true) ?(su
           [
             let permission =
               match entity with
-              | `Source _ -> None
               | `Person _ -> None
               | `Dance _ -> None
               | `Tune _ -> None
@@ -308,7 +294,6 @@ let entity_row ?classes ?onclick ?(prefix = []) ?(permission_suffix = true) ?(su
   in
   let suffix = permission_suffix @ suffix in
   match entity with
-  | `Source source -> source_row ?classes ?onclick ?in_search ~prefix ~suffix source
   | `Person person -> person_row ?classes ?onclick ?in_search ~prefix ~suffix person
   | `Dance dance -> dance_row ?classes ?onclick ?in_search ~prefix ~suffix dance
   | `Book book -> book_row ?classes ?onclick ?in_search ~prefix ~suffix book

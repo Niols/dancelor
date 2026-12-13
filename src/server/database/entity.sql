@@ -65,7 +65,7 @@ INSERT INTO "entity_actors" (
 WITH "viewable_entities" AS &viewable_entities
 SELECT "id", "type"
 FROM "entities" JOIN "viewable_entities" USING ("id")
-WHERE "type" IN ('Person', 'Dance', 'Source', 'Tune', 'Version', 'Set', 'Book')
+WHERE "type" IN ('Person', 'Dance', 'Tune', 'Version', 'Set', 'Book')
 ORDER BY "created_at" DESC
 LIMIT @limit;
 

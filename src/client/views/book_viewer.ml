@@ -146,6 +146,35 @@ let view in_search id =
       (lwt @@ Option.map_to_list (Action.scddb Publication) book.scddb_id);
     ]
     [
+      (
+        let metadata_inner_html =
+          (
+            match book.short_name with
+            | Some short_name -> [p [txtf "Short name: %s" short_name]]
+            | None -> []
+          ) @ [
+            (
+              match book.is_source with
+              | true -> p [txt "This book is a source."]
+              | false -> p [txt "This book is not a source."]
+            );
+            (
+              match book.description with
+              | Some description -> Markdown.to_html description
+              | None -> p [txt "no description available"]
+            )
+          ]
+        in
+        if book.has_cover then
+          div ~a: [a_class ["row"]] [
+            div ~a: [a_class ["col-12"; "col-sm"]] [
+              img ~a: [a_style "width: 100%;"] ~alt: "Cover" ~src: (Endpoints.Api.(href @@ Book Cover) id) ()
+            ];
+            div ~a: [a_class ["col-12"; "col-sm"; "mt-4"; "mt-sm-0"]] metadata_inner_html;
+          ]
+        else
+          div metadata_inner_html
+      );
       div (
         match book.warnings with
         | [] -> []

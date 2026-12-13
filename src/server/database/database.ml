@@ -3,7 +3,6 @@ module Book = Book
 module Dance = Dance
 module Person = Person
 module Set = Set
-module Source = Source
 module Tune = Tune
 module User = User
 module Group = Group

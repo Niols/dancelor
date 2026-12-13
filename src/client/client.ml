@@ -38,9 +38,6 @@ let dispatch ~preloaded_api_payload =
     | Set View -> Set_viewer.view ~preloaded_api_payload
     | Set Add -> Set_editor.add ()
     | Set Edit -> Set_editor.edit
-    | Source View -> Source_viewer.view ~preloaded_api_payload
-    | Source Add -> Source_editor.add ()
-    | Source Edit -> Source_editor.edit
     | User View -> User_viewer.view ~preloaded_api_payload
     | User Edit -> User_editor.edit
     | User Create -> User_creator.create ()

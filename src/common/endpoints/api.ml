@@ -4,7 +4,6 @@ open Madge
 module Endpoints = struct
   type (_, _, _) t =
   (* resources *)
-  | Source : ('a, 'w, 'r) Source.t -> ('a, 'w, 'r) t
   | Person : ('a, 'w, 'r) Person.t -> ('a, 'w, 'r) t
   | Book : ('a, 'w, 'r) Book.t -> ('a, 'w, 'r) t
   | Version : ('a, 'w, 'r) Version.t -> ('a, 'w, 'r) t
@@ -28,7 +27,6 @@ include Madge.Make_endpoints(struct
   let route_internal : type a w r. (a, w, r) t -> (a, w, r) route =
     let open Route in
     function
-      | Source endpoint -> literal "source" @@ Source.route endpoint
       | Person endpoint -> literal "person" @@ Person.route endpoint
       | Book endpoint -> literal "book" @@ Book.route endpoint
       | Version endpoint -> literal "version" @@ Version.route endpoint

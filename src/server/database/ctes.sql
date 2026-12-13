@@ -107,6 +107,21 @@ SELECT
     "short_name"
 FROM "sources";
 
+-- @source_book_names | include: reuse
+SELECT
+    "id",
+    "name"
+FROM "books"
+WHERE "is_source";
+
+-- @source_book_short_names | include: reuse
+SELECT
+    "id",
+    "name",
+    "short_name"
+FROM "books"
+WHERE "is_source";
+
 -- @dance_rows | include: reuse
 SELECT
     "id",
