@@ -442,12 +442,7 @@ let delete db id =
   ignore <$> Book_sql.delete db ~id;%lwt
   Entity.delete db id
 
-let with_cover id f =
+let cover id =
   match%lwt Option.join <$> Connection.with_ (fun db -> Book_sql.get_cover db ~id) with
-  | None -> f None
-  | Some cover ->
-    let cover = Postgresql.unescape_bytea cover in
-    Lwt_io.with_temp_file (fun (fname, ochan) ->
-      Lwt_io.write ochan cover;%lwt
-      f (Some fname)
-    )
+  | None -> lwt_none
+  | Some cover -> lwt_some @@ Postgresql.unescape_bytea cover

@@ -169,7 +169,7 @@ let view in_search id =
           div ~a: [a_class ["row"]] [
             div ~a: [a_class ["col-12"; "col-sm"; "mt-4"; "mt-sm-0"]] metadata_inner_html;
             div ~a: [a_class ["col-12"; "col-sm"]] [
-              img ~a: [a_style "width: 100%;"] ~alt: "Cover" ~src: (Endpoints.Api.(href @@ Book Cover) id) ()
+              img ~a: [a_style "width: 100%;"] ~alt: (spf "Cover for %s" book.name) ~src: (Endpoints.Api.(href @@ Book Cover) id) ()
             ];
           ]
         else
