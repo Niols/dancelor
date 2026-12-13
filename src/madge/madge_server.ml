@@ -26,16 +26,7 @@ let respond_string ?content_type body =
   shortcut @@ Cohttp_lwt_unix.Server.respond_string ~status: `OK ~headers ~body ()
 
 let respond_file ~fname =
-  let content_type =
-    match Filename.extension fname with
-    | ".pdf" -> Some "application/pdf"
-    | ".svg" -> Some "image/svg+xml"
-    | ".ogg" -> Some "audio/ogg"
-    | ".webp" -> Some "image/webp"
-    | _ -> None
-  in
-  let headers = Cohttp.Header.of_list (List.map (Pair.cons "Content-Type") @@ Option.to_list content_type) in
-  shortcut @@ Cohttp_lwt_unix.Server.respond_file ~headers ~fname ()
+  shortcut @@ Cohttp_lwt_unix.Server.respond_file ~fname ()
 
 let respond status =
   Format.kasprintf @@ fun message ->

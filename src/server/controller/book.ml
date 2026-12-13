@@ -195,9 +195,9 @@ let build_zip env id book_params rendering_params =
   Renderer.make_sets_zip sets_zip_arg
 
 let get_cover _env id =
-  Database.Book.with_cover id @@ fun fname ->
-  let fname = Option.value fname ~default: (Filename.concat (Config.get ()).share "no-cover.webp") in
-  Madge_server.respond_file ~fname
+  match%lwt Database.Book.cover id with
+  | None -> Madge_server.shortcut_not_found "no cover for book %a" Id.pp' id
+  | Some cover -> Madge_server.respond_string ~content_type: (Magic_mime.lookup "cover.webp") cover
 
 (* Dispatch *)
 
