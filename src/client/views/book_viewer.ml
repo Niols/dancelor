@@ -167,10 +167,10 @@ let view in_search id =
         in
         if book.has_cover then
           div ~a: [a_class ["row"]] [
+            div ~a: [a_class ["col-12"; "col-sm"; "mt-4"; "mt-sm-0"]] metadata_inner_html;
             div ~a: [a_class ["col-12"; "col-sm"]] [
               img ~a: [a_style "width: 100%;"] ~alt: "Cover" ~src: (Endpoints.Api.(href @@ Book Cover) id) ()
             ];
-            div ~a: [a_class ["col-12"; "col-sm"; "mt-4"; "mt-sm-0"]] metadata_inner_html;
           ]
         else
           div metadata_inner_html
