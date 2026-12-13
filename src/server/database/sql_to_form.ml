@@ -12,19 +12,6 @@ let person_sql_to_form ~id ~name ~copyright_name ~scddb_id ~(k : (Person_id.t, P
     };
   }
 
-let source_sql_to_form ~id ~name ~short_name ~editors ~scddb_id ~description ~date ~(k : (Source_id.t, Source_form.t) With_id.t -> 'w) : 'w =
-  k {
-    id;
-    form = {
-      name = NEString.of_string_exn name;
-      short_name = Option.map NEString.of_string_exn short_name;
-      editors;
-      scddb_id = Option.map Int64.to_int scddb_id;
-      description;
-      date = Option.map (Option.get % Partial_date.from_string) date;
-    };
-  }
-
 let dance_sql_to_form ~id ~name ~extra_names ~kind ~devisers ~tunes ~scddb_id ~disambiguation ~date ~two_chords ~(k : (Dance_id.t, Dance_form.t) With_id.t -> 'w) : 'w =
   k {
     id;
@@ -54,22 +41,6 @@ let tune_sql_to_form ~id ~name ~extra_names ~kind ~composers ~dances ~remark ~sc
     };
   }
 
-let version_sql_to_form_source
-    ~id
-    ~name
-    ~date
-    ~editors
-    ~structure
-    ~details
-    ~(k : Version_form.source -> 'w)
-    : 'w
-  =
-  k {
-    source = source_sql_to_row ~id ~name ~date ~editors ~k: Fun.id;
-    structure = Option.get (Version_content.Structure.of_string (NEString.of_string_exn structure));
-    details = Option.map NEString.of_string_exn details;
-  }
-
 let version_sql_to_form
     ~id
     ~tune_id
@@ -82,7 +53,6 @@ let version_sql_to_form
     ~destructured_parts
     ~destructured_transitions
     ~destructured_as_2_4
-    ~sources
     ~arrangers
     ~tune_name
     ~tune_kind
@@ -120,7 +90,6 @@ let version_sql_to_form
         ~composers: tune_composers
         ~k: Fun.id;
       key = Music.Key.of_string key;
-      sources;
       remark = Option.map NEString.of_string_exn remark;
       disambiguation = Option.map NEString.of_string_exn disambiguation;
       arrangers;
@@ -152,12 +121,14 @@ let set_sql_to_form
 let book_sql_to_form
     ~id
     ~name
+    ~short_name
+    ~description
     ~date
     ~authors
     ~contents
     ~remark
-    ~sources
     ~scddb_id
+    ~is_source
     ~(k : (Book_id.t, Book_form.t) With_id.t -> 'w)
     : 'w
   =
@@ -165,12 +136,14 @@ let book_sql_to_form
     id;
     form = {
       name = NEString.of_string_exn name;
+      short_name = Option.map NEString.of_string_exn short_name;
+      description;
       date = Option.map (Option.get % Partial_date.from_string) date;
       authors;
       contents;
       remark = Option.map NEString.of_string_exn remark;
-      sources;
       scddb_id = Option.map Int64.to_int scddb_id;
+      is_source;
     };
   }
 

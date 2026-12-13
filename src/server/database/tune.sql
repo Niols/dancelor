@@ -226,12 +226,14 @@ SELECT *
 FROM "versions"
 WHERE @tune_ids { One_of { "tune_id" IN @tune_ids } | All { TRUE } };
 
--- @get_sources_for_versions_of
-WITH "sources" AS &source_short_names
-SELECT "version_id", "sources".*
-FROM "version_sources"
-JOIN "versions" ON "version_sources"."version_id" = "versions"."id"
-JOIN "sources" ON "version_sources"."source_id" = "sources"."id"
+-- @get_book_sources_for_versions_of
+WITH
+    "version_book_sources" AS &version_book_sources,
+    "books" AS &book_short_names
+SELECT "version_id", "books".*
+FROM "version_book_sources"
+JOIN "versions" ON "version_book_sources"."version_id" = "versions"."id"
+JOIN "books" ON "version_book_sources"."book_id" = "books"."id"
 WHERE @tune_ids { One_of { "versions"."tune_id" IN @tune_ids } | All { TRUE } };
 
 -- @get_arrangers_for_versions_of
@@ -248,3 +250,15 @@ SELECT "tunes".*
 FROM "recommended_tunes"
 JOIN "tunes" ON "recommended_tunes"."tune_id" = "tunes"."id"
 WHERE "dance_id" = @dance_id;
+
+-- @book_sources_for_dances_of
+WITH
+    "book_sources" AS &dance_book_sources,
+    "books" AS &book_short_names,
+    "dances" AS &get_dance_ids_for_tunes
+SELECT
+    "dance_id",
+    "books".*
+FROM "books"
+JOIN "book_sources" ON "books"."id" = "book_sources"."book_id"
+JOIN "dances" USING ("dance_id");

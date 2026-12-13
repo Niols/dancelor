@@ -7,7 +7,6 @@ include Endpoints.Page.Make_describe(struct
   type env = Environment.t
   let get_person_name env id = Person_row.name <$> Person.get_row env id
   let get_dance_name env id = Dance_row.name <$> Dance.get_row env id
-  let get_source_name env id = Source_row.name <$> Source.get_row env id
   let get_tune_name env id = Tune_row.name <$> Tune.get_row env id
   let get_version_name env id = Tune_row.name % Version_row.tune <$> Version.get_row env id
   let get_set_name env id = Set_row.name <$> Set.get_row env id

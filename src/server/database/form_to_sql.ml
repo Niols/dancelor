@@ -8,15 +8,6 @@ let person_form_to_sql query id {Person_form.name; copyright_name; scddb_id} =
     ~copyright_name: (Option.map NEString.to_string copyright_name)
     ~scddb_id: (Option.map Int64.of_int scddb_id)
 
-let source_form_to_sql query id {Source_form.name; short_name; scddb_id; description; date; editors = _} =
-  query
-    ~id
-    ~name: (NEString.to_string name)
-    ~short_name: (Option.map NEString.to_string short_name)
-    ~scddb_id: (Option.map Int64.of_int scddb_id)
-    ~description
-    ~date: (Option.map Partial_date.to_string date)
-
 let dance_form_to_sql query id {Dance_form.names; kind; two_chords; scddb_id; disambiguation; date; devisers = _; tunes = _} =
   query
     ~id
@@ -57,7 +48,6 @@ let version_form_to_sql
       remark;
       disambiguation;
       content;
-      sources = _;
       arrangers = _;
     }
   =
@@ -100,20 +90,25 @@ let book_form_to_sql
     id
     {
       Book_form.name;
+      short_name;
+      description;
       date;
       remark;
       scddb_id;
       authors = _;
       contents = _;
-      sources = _;
+      is_source;
     }
   =
   query
     ~id
     ~name: (NEString.to_string name)
+    ~short_name: (Option.map NEString.to_string short_name)
+    ~description
     ~date: (Option.map Partial_date.to_string date)
     ~remark: (Option.map NEString.to_string remark)
     ~scddb_id: (Option.map Int64.of_int scddb_id)
+    ~is_source
 
 let group_form_to_sql
     query

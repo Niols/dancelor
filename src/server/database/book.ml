@@ -8,8 +8,8 @@ open Form_to_sql
 
 module Book_sql = Book_sql.Sqlgg(Sqlgg_postgresql)
 
-let get_version_sources_for db book_ids =
-  Utils.fold_to_get_list (Book_sql.Fold.get_version_sources_for db ~book_ids) (fun k ~version_id -> source_sql_to_short_name ~k: (k version_id))
+let get_version_book_sources_for db book_ids =
+  Utils.fold_to_get_list (Book_sql.Fold.get_version_book_source_short_names_for db ~book_ids) (fun k ~version_id -> book_sql_to_short_name ~k: (k version_id))
 
 let get_version_arrangers_for db book_ids =
   Utils.fold_to_get_list (Book_sql.Fold.get_version_arrangers_for db ~book_ids) (fun k ~version_id -> person_sql_to_name ~k: (k version_id))
@@ -20,21 +20,15 @@ let get_tune_composers_for db book_ids =
 let get_authors_for db book_ids =
   Utils.fold_to_get_list (Book_sql.Fold.get_authors_for db ~book_ids) (fun k ~book_id -> person_sql_to_name ~k: (k book_id))
 
-let get_sources_for db book_ids =
-  Utils.fold_to_get_list (Book_sql.Fold.get_sources_for db ~book_ids) (fun k ~book_id -> source_sql_to_name ~k: (k book_id))
+let book_sources_for_sets_of db book_ids =
+  Utils.fold_to_get_list
+    (Book_sql.Fold.book_sources_for_sets_of db ~book_ids)
+    (fun k ~set_id -> book_sql_to_short_name ~k: (k set_id))
 
-let get_source_rows_for db book_ids =
-  let%lwt editors_for =
-    Utils.fold_to_get_list
-      (Book_sql.Fold.get_editors_for_sources_of db ~book_ids)
-      (fun k ~source_id -> person_sql_to_name ~k: (k source_id))
-  in
-  Utils.fold_to_get_list (Book_sql.Fold.get_source_rows_for db ~book_ids) (fun k ~book_id ~id ->
-    source_sql_to_row
-      ~id
-      ~editors: (editors_for id)
-      ~k: (k book_id)
-  )
+let book_sources_for_dances_of db book_ids =
+  Utils.fold_to_get_list
+    (Book_sql.Fold.book_sources_for_dances_of db ~book_ids)
+    (fun k ~dance_id -> book_sql_to_short_name ~k: (k dance_id))
 
 let get_dance_devisers_for db book_ids =
   Utils.fold_to_get_list (Book_sql.Fold.get_dance_devisers_for db ~book_ids) (fun k ~dance_id -> person_sql_to_name ~k: (k dance_id))
@@ -46,7 +40,7 @@ let get_set_conceptors_for db book_ids =
   Utils.fold_to_get_list (Book_sql.Fold.get_set_conceptors_for db ~book_ids) (fun k ~set_id -> person_sql_to_name ~k: (k set_id))
 
 let get_content_versions_for db book_ids =
-  let%lwt version_sources_for = get_version_sources_for db book_ids in
+  let%lwt version_book_sources_for = get_version_book_sources_for db book_ids in
   let%lwt version_arrangers_for = get_version_arrangers_for db book_ids in
   let%lwt tune_composers_for = get_tune_composers_for db book_ids in
   Utils.fold_to_get_list
@@ -79,7 +73,7 @@ let get_content_versions_for db book_ids =
           ~tune_id
           ~tune_name
           ~tune_kind
-          ~sources: (version_sources_for version_id)
+          ~book_sources: (version_book_sources_for version_id)
           ~arrangers: (version_arrangers_for version_id)
           ~tune_composers: (tune_composers_for tune_id)
           ~k: Fun.id
@@ -99,8 +93,10 @@ let get_content_versions_for db book_ids =
     )
 
 let get_contents_for ~actor_id db book_ids =
+  let%lwt dance_book_sources_for = book_sources_for_dances_of db book_ids in
   let%lwt dance_devisers_for = get_dance_devisers_for db book_ids in
   let%lwt tunes_for = get_set_tunes_for db book_ids in
+  let%lwt set_book_sources_for = book_sources_for_sets_of db book_ids in
   let%lwt set_conceptors_for = get_set_conceptors_for db book_ids in
   let%lwt content_versions_for = get_content_versions_for db book_ids in
   Utils.fold_to_get_list
@@ -157,6 +153,7 @@ let get_contents_for ~actor_id db book_ids =
           (fun dance_id ->
             dance_sql_to_row
               ~id: dance_id
+              ~book_sources: (dance_book_sources_for dance_id)
               ~name: (Option.get dance_name)
               ~kind: (Option.get dance_kind)
               ~disambiguation: dance_disambiguation
@@ -183,6 +180,7 @@ let get_contents_for ~actor_id db book_ids =
                   ~kind: (Option.get set_kind)
                   ~conceptors: (set_conceptors_for set_id)
                   ~tunes: (tunes_for set_id)
+                  ~book_sources: (set_book_sources_for set_id)
                   ~k: Fun.id
               )
             | _ -> assert false
@@ -202,8 +200,10 @@ let get_contents_for ~actor_id db book_ids =
     )
 
 let get_form_contents_for ~actor_id db book_ids =
+  let%lwt dance_book_sources_for = book_sources_for_dances_of db book_ids in
   let%lwt dance_devisers_for = get_dance_devisers_for db book_ids in
   let%lwt tunes_for = get_set_tunes_for db book_ids in
+  let%lwt set_book_sources_for = book_sources_for_sets_of db book_ids in
   let%lwt set_conceptors_for = get_set_conceptors_for db book_ids in
   let%lwt content_versions_for = get_content_versions_for db book_ids in
   Utils.fold_to_get_list
@@ -264,6 +264,7 @@ let get_form_contents_for ~actor_id db book_ids =
               ~kind: (Option.get dance_kind)
               ~disambiguation: dance_disambiguation
               ~devisers: (dance_devisers_for dance_id)
+              ~book_sources: (dance_book_sources_for dance_id)
               ~k: Fun.id
           )
           dance_id
@@ -286,6 +287,7 @@ let get_form_contents_for ~actor_id db book_ids =
                   ~kind: (Option.get set_kind)
                   ~conceptors: (set_conceptors_for set_id)
                   ~tunes: (tunes_for set_id)
+                  ~book_sources: (set_book_sources_for set_id)
                   ~k: Fun.id
               )
             | _ -> assert false
@@ -317,7 +319,6 @@ let get_row_for ~actor_id ids : (Book_id.t -> Book_row.t option) Lwt.t =
 let get_view ~actor_id id : Book_view.t option Lwt.t =
   Connection.with_ @@ fun db ->
   let%lwt authors = (fun f -> f id) <$> get_authors_for db (`One_of [id]) in
-  let%lwt sources = (fun f -> f id) <$> get_sources_for db (`One_of [id]) in
   let%lwt contents = (fun f -> f id) <$> get_contents_for ~actor_id db (`One_of [id]) in
   Book_sql.Single.get_view
     db
@@ -325,19 +326,18 @@ let get_view ~actor_id id : Book_view.t option Lwt.t =
     ~id: (Id.unsafe_coerce id)
     (fun ~id ->
       let id = Id.unsafe_coerce id in
-      book_sql_to_view ~id ~authors ~sources ~contents ~k: Fun.id
+      book_sql_to_view ~id ~authors ~contents ~k: Fun.id
     )
 
 let get_form ~actor_id id : Book_form.t option Lwt.t =
   Connection.with_ @@ fun db ->
   let%lwt authors = (fun f -> f id) <$> get_authors_for db (`One_of [id]) in
-  let%lwt sources = (fun f -> f id) <$> get_source_rows_for db (`One_of [id]) in
   let%lwt contents = (fun f -> f id) <$> get_form_contents_for ~actor_id db (`One_of [id]) in
   Book_sql.Single.get_form
     db
     ~actor_id
     ~id
-    (book_sql_to_form ~authors ~sources ~contents ~k: With_id.form)
+    (book_sql_to_form ~authors ~contents ~k: With_id.form)
 
 let search ~actor_id query : (Book_row.t * float) list Lwt.t =
   let {Query.common = {terms}; specific = {Book_query.author; contains_version; contains_tune; contains_set}} = query in
@@ -359,7 +359,7 @@ let search ~actor_id query : (Book_row.t * float) list Lwt.t =
         ~k: (Pair.snoc score)
     )
 
-let update_other_tables db ~book_id ~authors ~sources ~contents =
+let update_other_tables db ~book_id ~authors ~contents =
   ignore <$> Book_sql.delete_all_authors db ~book_id;%lwt
   Lwt_list.iter_s
     (fun author ->
@@ -370,16 +370,6 @@ let update_other_tables db ~book_id ~authors ~sources ~contents =
           ~author_id: author.Person_row.id
     )
     authors;%lwt
-  ignore <$> Book_sql.delete_all_sources db ~book_id;%lwt
-  Lwt_list.iter_s
-    (fun source ->
-      ignore
-      <$> Book_sql.add_one_source
-          db
-          ~book_id
-          ~source_id: source.Source_row.id
-    )
-    sources;%lwt
   ignore <$> Book_sql.delete_all_contents db ~book_id;%lwt
   ignore <$> Book_sql.delete_all_content_versions db ~book_id;%lwt
   Lwt_list.iteri_s
@@ -437,18 +427,27 @@ let update_other_tables db ~book_id ~authors ~sources ~contents =
 let create db ~owner_id book =
   let%lwt id = Entity.make_private db `Book owner_id in
   ignore <$> book_form_to_sql (Book_sql.create db) id book;%lwt
-  update_other_tables db ~book_id: id ~authors: book.authors ~sources: book.sources ~contents: book.contents;%lwt
+  update_other_tables db ~book_id: id ~authors: book.authors ~contents: book.contents;%lwt
   lwt id
 
 let update db id book =
   Entity.touch db id;%lwt
   ignore <$> book_form_to_sql (fun ~id -> Book_sql.update db ~id) id book;%lwt
-  update_other_tables db ~book_id: id ~authors: book.authors ~sources: book.sources ~contents: book.contents
+  update_other_tables db ~book_id: id ~authors: book.authors ~contents: book.contents
 
 let delete db id =
   ignore <$> Book_sql.delete_all_authors db ~book_id: id;%lwt
   ignore <$> Book_sql.delete_all_content_versions db ~book_id: id;%lwt
   ignore <$> Book_sql.delete_all_contents db ~book_id: id;%lwt
-  ignore <$> Book_sql.delete_all_sources db ~book_id: id;%lwt
   ignore <$> Book_sql.delete db ~id;%lwt
   Entity.delete db id
+
+let with_cover id f =
+  match%lwt Option.join <$> Connection.with_ (fun db -> Book_sql.get_cover db ~id) with
+  | None -> f None
+  | Some cover ->
+    let cover = Postgresql.unescape_bytea cover in
+    Lwt_io.with_temp_file (fun (fname, ochan) ->
+      Lwt_io.write ochan cover;%lwt
+      f (Some fname)
+    )

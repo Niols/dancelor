@@ -2,7 +2,7 @@
 
 -- ---------- [ Entities ] ---------- --
 
-CREATE TYPE "type" AS ENUM ('Person', 'User', 'Dance', 'Source', 'Tune', 'Version', 'Set', 'Book', 'Group');
+CREATE TYPE "type" AS ENUM ('Person', 'User', 'Dance', 'Tune', 'Version', 'Set', 'Book', 'Group');
 
 CREATE TABLE "entities" (
     -- [sqlgg] module=Sql_types.Untagged_id_conv
@@ -135,35 +135,6 @@ CREATE TABLE "remember_me_tokens" (
     CONSTRAINT "uq_remember_me_tokens_user_id_key" UNIQUE ("user_id", "key"),
     CONSTRAINT "fk_remember_me_tokens_user_id" FOREIGN KEY ("user_id") REFERENCES "users" ("id")
 );
-
-CREATE TABLE "sources" (
-    -- [sqlgg] module=Sql_types.Source_id_conv
-    "id" VARCHAR(14) NOT NULL,
-    "cover" BYTEA DEFAULT NULL,
-    "name" VARCHAR(256) NOT NULL,
-    "short_name" VARCHAR(64),
-    "scddb_id" INT,
-    "description" TEXT,
-    "date" VARCHAR(32),
-    "name_search" TEXT GENERATED ALWAYS AS (make_name_search("name")) STORED,
-    CONSTRAINT "pk_sources" PRIMARY KEY ("id"),
-    CONSTRAINT "fk_sources_id" FOREIGN KEY ("id") REFERENCES "entities" ("id")
-);
-
-CREATE INDEX "idx_sources_name" ON "sources" USING GIN ("name" "public"."gin_trgm_ops");
-CREATE INDEX "idx_sources_name_search" ON "sources" USING GIN ("name_search" "public"."gin_trgm_ops");
-
-CREATE TABLE "source_editors" (
-    -- [sqlgg] module=Sql_types.Source_id_conv
-    "source_id" VARCHAR(14) NOT NULL,
-    -- [sqlgg] module=Sql_types.Person_id_conv
-    "person_id" VARCHAR(14) NOT NULL,
-    CONSTRAINT "uq_source_editors_source_id_person_id" UNIQUE ("source_id", "person_id"),
-    CONSTRAINT "fk_source_editors_source_id" FOREIGN KEY ("source_id") REFERENCES "sources" ("id"),
-    CONSTRAINT "fk_source_editors_person_id" FOREIGN KEY ("person_id") REFERENCES "persons" ("id")
-);
-
-CREATE INDEX "idx_source_editors_person_id" ON "source_editors" ("person_id");
 
 CREATE TYPE "two_chords" AS ENUM ('Dont_know', 'One_chord', 'Two_chords');
 
@@ -315,20 +286,6 @@ CREATE TABLE "version_arrangers" (
 
 CREATE INDEX "idx_version_arrangers_arranger_id" ON "version_arrangers" ("arranger_id");
 
-CREATE TABLE "version_sources" (
-    -- [sqlgg] module=Sql_types.Version_id_conv
-    "version_id" VARCHAR(14) NOT NULL,
-    -- [sqlgg] module=Sql_types.Source_id_conv
-    "source_id" VARCHAR(14) NOT NULL,
-    "structure" VARCHAR(32) NOT NULL,
-    "details" VARCHAR,
-    CONSTRAINT "uq_version_sources_version_id_source_id_structure" UNIQUE ("version_id", "source_id" ,"structure"),
-    CONSTRAINT "fk_version_sources_version_id" FOREIGN KEY ("version_id") REFERENCES "versions" ("id"),
-    CONSTRAINT "fk_version_sources_source_id" FOREIGN KEY ("source_id") REFERENCES "sources" ("id")
-);
-
-CREATE INDEX "idx_version_sources_source_id" ON "version_sources" ("source_id");
-
 CREATE TABLE "version_destructured_parts" (
     -- [sqlgg] module=Sql_types.Version_id_conv
     "version_id" VARCHAR(14) NOT NULL,
@@ -405,6 +362,10 @@ CREATE TABLE "books" (
     "remark" VARCHAR,
     "scddb_id" INT,
     "name_search" TEXT GENERATED ALWAYS AS (make_name_search("name")) STORED,
+    "short_name" VARCHAR(64),
+    "description" TEXT,
+    "cover" BYTEA DEFAULT NULL,
+    "is_source" BOOLEAN NOT NULL,
     CONSTRAINT "pk_books" PRIMARY KEY ("id"),
     CONSTRAINT "fk_books_id" FOREIGN KEY ("id") REFERENCES "entities" ("id")
 );
@@ -423,18 +384,6 @@ CREATE TABLE "book_authors" (
 );
 
 CREATE INDEX "idx_book_authors_author_id" ON "book_authors" ("author_id");
-
-CREATE TABLE "book_sources" (
-    -- [sqlgg] module=Sql_types.Book_id_conv
-    "book_id" VARCHAR(14) NOT NULL,
-    -- [sqlgg] module=Sql_types.Source_id_conv
-    "source_id" VARCHAR(14) NOT NULL,
-    CONSTRAINT "uq_book_sources_book_id_source_id" UNIQUE ("book_id", "source_id"),
-    CONSTRAINT "fk_book_sources_book_id" FOREIGN KEY ("book_id") REFERENCES "books" ("id"),
-    CONSTRAINT "fk_book_sources_source_id" FOREIGN KEY ("source_id") REFERENCES "sources" ("id")
-);
-
-CREATE INDEX "idx_book_sources_source_id" ON "book_sources" ("source_id");
 
 CREATE TYPE "page_type" AS ENUM ('Part', 'Dance_only', 'Dance_versions', 'Dance_set', 'Versions', 'Set');
 

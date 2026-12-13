@@ -45,6 +45,7 @@ module Dance_view = struct
     date: Partial_date.t option; [@default None]
     two_chords: two_chords;
     tunes: Tune_row.t list; [@default []]
+    sources: Source_names.t;
   }
   [@@deriving yojson, fields]
 
@@ -52,29 +53,10 @@ module Dance_view = struct
     {id; name}
 end
 
-module Source_view = struct
-  type t = {
-    id: Source_id.t;
-    name: string;
-    short_name: string option; [@default None]
-    editors: Person_name.t list; [@default []]
-    scddb_id: int option; [@default None]
-    description: string option; [@default None]
-    date: Partial_date.t option; [@default None]
-  }
-  [@@deriving yojson, fields]
-
-  let to_name : t -> Source_name.t = fun {id; name; _} ->
-    {id; name}
-
-  let to_short_name : t -> Source_short_name.t = fun {id; name; short_name; _} ->
-    {id; short_name = Option.value short_name ~default: name}
-end
-
 module Tune_view = struct
   type version_row_without_tune = {
     id: Version_id.t;
-    sources: Source_short_name.t list; [@default []]
+    sources: Source_short_names.t;
     disambiguation: string option; [@default None]
     arrangers: Person_name.t list; [@default []]
     content: Version_row.content;
@@ -115,27 +97,11 @@ module Version_view = struct
     | Monolithic of {bars: int; structure: Version_content.Structure.t}
   [@@deriving yojson]
 
-  type source = {
-    id: Source_id.t;
-    name: string;
-    structure: Version_content.Structure.t;
-    details: string option; [@default None]
-  }
-  [@@deriving yojson]
-
-  let source_id s = s.id
-  let source_name s = s.name
-  let source_structure s = s.structure
-  let source_details s = s.details
-
-  let source_to_name : source -> Source_name.t = fun {id; name; _} ->
-    {id; name}
-
   type t = {
     id: Version_id.t;
     tune: Tune_view.t;
     key: Music.Key.t;
-    sources: source list; [@default []]
+    sources: Source_names.t;
     arrangers: Person_name.t list; [@default []]
     remark: string option; [@default None]
     disambiguation: string option; [@default None]
@@ -155,6 +121,7 @@ module Set_view = struct
     kind: Kind.Dance.t;
     content: (Version_row.t * Version_parameters.t) list; [@default []] (** FIXME: more compact content *)
     order: Set_order.t;
+    sources: Source_names.t;
     remark: string option; [@default None]
     permission: Permission.t;
   }
@@ -192,16 +159,25 @@ module Book_view = struct
   type t = {
     id: Book_id.t;
     name: string;
+    short_name: string option; [@default None]
     authors: Person_name.t list; [@default []]
     date: Partial_date.t option; [@default None]
     contents: page list;
     remark: string option; [@default None]
-    sources: Source_name.t list; [@default []]
     scddb_id: int option; [@default None]
     warnings: warning list; [@default []]
     permission: Permission.t;
+    description: string option; [@default None]
+    is_source: bool; [@default false]
+    has_cover: bool; [@default false]
   }
   [@@deriving yojson, fields]
+
+  let to_name : t -> Book_name.t = fun {id; name; _} ->
+    {id; name}
+
+  let to_short_name : t -> Book_short_name.t = fun {id; name; short_name; _} ->
+    {id; short_name = Option.value short_name ~default: name}
 end
 
 module User_view = struct

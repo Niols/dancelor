@@ -51,6 +51,9 @@
   (with-stdout-to %{target}
    (run sqlgg -gen caml_io -dialect postgresql %{deps}))))
 
+;; schema-extra-before.sql
+;; supporting file: no Dune rule
+
 ;; schema.sql
 ;; supporting file: no Dune rule
 
@@ -58,14 +61,6 @@
 (rule
  (target set_sql.ml)
  (deps schema.sql ctes.sql set.sql)
- (action
-  (with-stdout-to %{target}
-   (run sqlgg -gen caml_io -dialect postgresql %{deps}))))
-
-;; source.sql
-(rule
- (target source_sql.ml)
- (deps schema.sql ctes.sql source.sql)
  (action
   (with-stdout-to %{target}
    (run sqlgg -gen caml_io -dialect postgresql %{deps}))))

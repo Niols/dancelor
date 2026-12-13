@@ -94,18 +94,13 @@ SELECT
     "date"
 FROM "sources";
 
--- @source_names | include: reuse
-SELECT
-    "id",
-    "name"
-FROM "sources";
+-- @book_names | include: reuse
+SELECT "id", "name"
+FROM "books";
 
--- @source_short_names | include: reuse
-SELECT
-    "id",
-    "name",
-    "short_name"
-FROM "sources";
+-- @book_short_names | include: reuse
+SELECT "id", "name", "short_name"
+FROM "books";
 
 -- @dance_rows | include: reuse
 SELECT
@@ -146,3 +141,32 @@ SELECT
     "tunes"."name"
 FROM "versions"
 JOIN "tunes" ON "tunes"."id" = "versions"."tune_id";
+
+-- @version_book_sources | include: reuse
+SELECT "version_id", "book_id"
+FROM (
+    SELECT "version_id", "book_id"
+    FROM "book_content_page_versions"
+  UNION
+    SELECT "version_id", "book_id"
+    FROM "book_content_pages"
+    JOIN "set_content_items" ON "book_content_pages"."set_id" = "set_content_items"."set_id"
+) AS "version_book_sources"
+JOIN "books" ON "books"."id" = "version_book_sources"."book_id"
+WHERE "books"."is_source";
+
+-- @set_book_sources | include: reuse
+SELECT "set_id", "book_id"
+FROM "book_content_pages"
+JOIN "books" ON "books"."id" = "book_content_pages"."book_id"
+WHERE
+    "set_id" IS NOT NULL
+    AND "books"."is_source";
+
+-- @dance_book_sources | include: reuse
+SELECT "dance_id", "book_id"
+FROM "book_content_pages"
+JOIN "books" ON "books"."id" = "book_content_pages"."book_id"
+WHERE
+    "dance_id" IS NOT NULL
+    AND "books"."is_source";

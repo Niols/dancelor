@@ -4,8 +4,8 @@
 
 \restrict ybiQOqa6jiLe8LvxFznU4q8n34iwf9VXgUBS2e7j5NMdWOEHU3ms2YSbcIZ871W
 
--- Dumped from database version 15.19
--- Dumped by pg_dump version 15.19
+-- Dumped from database version 15.20
+-- Dumped by pg_dump version 15.20
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -141,7 +141,6 @@ CREATE TYPE "dancelor"."type" AS ENUM (
     'Person',
     'User',
     'Dance',
-    'Source',
     'Tune',
     'Version',
     'Set',
@@ -213,16 +212,6 @@ CREATE TABLE "dancelor"."book_content_pages" (
 
 
 --
--- Name: book_sources; Type: TABLE; Schema: dancelor; Owner: -
---
-
-CREATE TABLE "dancelor"."book_sources" (
-    "book_id" character varying(14) NOT NULL,
-    "source_id" character varying(14) NOT NULL
-);
-
-
---
 -- Name: books; Type: TABLE; Schema: dancelor; Owner: -
 --
 
@@ -232,7 +221,11 @@ CREATE TABLE "dancelor"."books" (
     "date" character varying,
     "remark" character varying,
     "scddb_id" integer,
-    "name_search" "text" GENERATED ALWAYS AS ("dancelor"."make_name_search"(("name")::"text")) STORED
+    "name_search" "text" GENERATED ALWAYS AS ("dancelor"."make_name_search"(("name")::"text")) STORED,
+    "short_name" character varying(64),
+    "description" "text",
+    "cover" "bytea",
+    "is_source" boolean NOT NULL
 );
 
 
@@ -412,32 +405,6 @@ CREATE TABLE "dancelor"."sets" (
 
 
 --
--- Name: source_editors; Type: TABLE; Schema: dancelor; Owner: -
---
-
-CREATE TABLE "dancelor"."source_editors" (
-    "source_id" character varying(14) NOT NULL,
-    "person_id" character varying(14) NOT NULL
-);
-
-
---
--- Name: sources; Type: TABLE; Schema: dancelor; Owner: -
---
-
-CREATE TABLE "dancelor"."sources" (
-    "id" character varying(14) NOT NULL,
-    "cover" "bytea",
-    "name" character varying(256) NOT NULL,
-    "short_name" character varying(64),
-    "scddb_id" integer,
-    "description" "text",
-    "date" character varying(32),
-    "name_search" "text" GENERATED ALWAYS AS ("dancelor"."make_name_search"(("name")::"text")) STORED
-);
-
-
---
 -- Name: tune_composers; Type: TABLE; Schema: dancelor; Owner: -
 --
 
@@ -541,18 +508,6 @@ CREATE TABLE "dancelor"."version_destructured_transitions" (
 
 
 --
--- Name: version_sources; Type: TABLE; Schema: dancelor; Owner: -
---
-
-CREATE TABLE "dancelor"."version_sources" (
-    "version_id" character varying(14) NOT NULL,
-    "source_id" character varying(14) NOT NULL,
-    "structure" character varying(32) NOT NULL,
-    "details" character varying
-);
-
-
---
 -- Name: versions; Type: TABLE; Schema: dancelor; Owner: -
 --
 
@@ -574,6 +529,9 @@ CREATE TABLE "dancelor"."versions" (
 --
 
 INSERT INTO "dancelor"."book_authors" ("book_id", "author_id") VALUES ('0fi3-1iot-6tbq', '9fdg-glrm-0zoi');
+INSERT INTO "dancelor"."book_authors" ("book_id", "author_id") VALUES ('0fi3-1iot-6tbq', '4plf-srss-ihav');
+INSERT INTO "dancelor"."book_authors" ("book_id", "author_id") VALUES ('0fi3-1iot-6tbq', '8h62-3eis-xfem');
+INSERT INTO "dancelor"."book_authors" ("book_id", "author_id") VALUES ('2wrv-25yu-yc07', '9fdg-glrm-0zoi');
 
 
 --
@@ -583,6 +541,10 @@ INSERT INTO "dancelor"."book_authors" ("book_id", "author_id") VALUES ('0fi3-1io
 INSERT INTO "dancelor"."book_content_page_versions" ("book_id", "content_index", "index", "version_id", "version_parameter_transposition_semitones", "version_parameter_first_bar", "version_parameter_clef", "version_parameter_structure", "version_parameter_trivia", "version_parameter_display_name", "version_parameter_display_composer") VALUES ('0fi3-1iot-6tbq', 0, 0, 'xzzb-wasm-babe', NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 INSERT INTO "dancelor"."book_content_page_versions" ("book_id", "content_index", "index", "version_id", "version_parameter_transposition_semitones", "version_parameter_first_bar", "version_parameter_clef", "version_parameter_structure", "version_parameter_trivia", "version_parameter_display_name", "version_parameter_display_composer") VALUES ('0fi3-1iot-6tbq', 4, 0, 'xsbz-vqy7-xj3s', NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 INSERT INTO "dancelor"."book_content_page_versions" ("book_id", "content_index", "index", "version_id", "version_parameter_transposition_semitones", "version_parameter_first_bar", "version_parameter_clef", "version_parameter_structure", "version_parameter_trivia", "version_parameter_display_name", "version_parameter_display_composer") VALUES ('0fi3-1iot-6tbq', 4, 1, 'jyot-ypt9-caxu', -2, 865, NULL, 'AAAAAAAAA', NULL, 'and again', 'still Niols');
+INSERT INTO "dancelor"."book_content_page_versions" ("book_id", "content_index", "index", "version_id", "version_parameter_transposition_semitones", "version_parameter_first_bar", "version_parameter_clef", "version_parameter_structure", "version_parameter_trivia", "version_parameter_display_name", "version_parameter_display_composer") VALUES ('0fi3-1iot-6tbq', 9, 0, 'or5b-64lk-hlj5', NULL, NULL, NULL, 'AAAA', NULL, 'The Glasgow Reel (youpi)', NULL);
+INSERT INTO "dancelor"."book_content_page_versions" ("book_id", "content_index", "index", "version_id", "version_parameter_transposition_semitones", "version_parameter_first_bar", "version_parameter_clef", "version_parameter_structure", "version_parameter_trivia", "version_parameter_display_name", "version_parameter_display_composer") VALUES ('0fi3-1iot-6tbq', 10, 0, 'or5b-64lk-hlj5', NULL, NULL, NULL, 'BBBB', NULL, 'The Glasgow Reel (youplaboum)', NULL);
+INSERT INTO "dancelor"."book_content_page_versions" ("book_id", "content_index", "index", "version_id", "version_parameter_transposition_semitones", "version_parameter_first_bar", "version_parameter_clef", "version_parameter_structure", "version_parameter_trivia", "version_parameter_display_name", "version_parameter_display_composer") VALUES ('0fi3-1iot-6tbq', 11, 0, 'or5b-64lk-hlj5', NULL, NULL, NULL, 'BBAA', NULL, 'The Glasgow Reel (something something)', NULL);
+INSERT INTO "dancelor"."book_content_page_versions" ("book_id", "content_index", "index", "version_id", "version_parameter_transposition_semitones", "version_parameter_first_bar", "version_parameter_clef", "version_parameter_structure", "version_parameter_trivia", "version_parameter_display_name", "version_parameter_display_composer") VALUES ('2wrv-25yu-yc07', 0, 0, 'xsbz-vqy7-xj3s', NULL, NULL, NULL, 'AAAA', NULL, NULL, NULL);
 
 
 --
@@ -598,21 +560,18 @@ INSERT INTO "dancelor"."book_content_pages" ("book_id", "index", "part_title", "
 INSERT INTO "dancelor"."book_content_pages" ("book_id", "index", "part_title", "dance_id", "set_id", "set_parameter_display_name", "set_parameter_display_conceptor", "set_parameter_display_kind", "set_parameter_version_parameter_transposition_semitones", "set_parameter_version_parameter_first_bar", "set_parameter_version_parameter_clef", "set_parameter_version_parameter_structure", "set_parameter_version_parameter_trivia", "set_parameter_version_parameter_display_name", "set_parameter_version_parameter_display_composer", "page_type") VALUES ('0fi3-1iot-6tbq', 6, 'Private set in a public book', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Part');
 INSERT INTO "dancelor"."book_content_pages" ("book_id", "index", "part_title", "dance_id", "set_id", "set_parameter_display_name", "set_parameter_display_conceptor", "set_parameter_display_kind", "set_parameter_version_parameter_transposition_semitones", "set_parameter_version_parameter_first_bar", "set_parameter_version_parameter_clef", "set_parameter_version_parameter_structure", "set_parameter_version_parameter_trivia", "set_parameter_version_parameter_display_name", "set_parameter_version_parameter_display_composer", "page_type") VALUES ('0fi3-1iot-6tbq', 7, NULL, NULL, 'wrwk-cz9g-g3wi', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Set');
 INSERT INTO "dancelor"."book_content_pages" ("book_id", "index", "part_title", "dance_id", "set_id", "set_parameter_display_name", "set_parameter_display_conceptor", "set_parameter_display_kind", "set_parameter_version_parameter_transposition_semitones", "set_parameter_version_parameter_first_bar", "set_parameter_version_parameter_clef", "set_parameter_version_parameter_structure", "set_parameter_version_parameter_trivia", "set_parameter_version_parameter_display_name", "set_parameter_version_parameter_display_composer", "page_type") VALUES ('0fi3-1iot-6tbq', 8, NULL, '0xf7-xwz9-1fhj', 'wrwk-cz9g-g3wi', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Dance_set');
-
-
---
--- Data for Name: book_sources; Type: TABLE DATA; Schema: dancelor; Owner: -
---
-
-INSERT INTO "dancelor"."book_sources" ("book_id", "source_id") VALUES ('0fi3-1iot-6tbq', '2wrv-25yu-yc07');
-INSERT INTO "dancelor"."book_sources" ("book_id", "source_id") VALUES ('0fi3-1iot-6tbq', '2f8s-90v8-33do');
+INSERT INTO "dancelor"."book_content_pages" ("book_id", "index", "part_title", "dance_id", "set_id", "set_parameter_display_name", "set_parameter_display_conceptor", "set_parameter_display_kind", "set_parameter_version_parameter_transposition_semitones", "set_parameter_version_parameter_first_bar", "set_parameter_version_parameter_clef", "set_parameter_version_parameter_structure", "set_parameter_version_parameter_trivia", "set_parameter_version_parameter_display_name", "set_parameter_version_parameter_display_composer", "page_type") VALUES ('0fi3-1iot-6tbq', 9, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Versions');
+INSERT INTO "dancelor"."book_content_pages" ("book_id", "index", "part_title", "dance_id", "set_id", "set_parameter_display_name", "set_parameter_display_conceptor", "set_parameter_display_kind", "set_parameter_version_parameter_transposition_semitones", "set_parameter_version_parameter_first_bar", "set_parameter_version_parameter_clef", "set_parameter_version_parameter_structure", "set_parameter_version_parameter_trivia", "set_parameter_version_parameter_display_name", "set_parameter_version_parameter_display_composer", "page_type") VALUES ('0fi3-1iot-6tbq', 10, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Versions');
+INSERT INTO "dancelor"."book_content_pages" ("book_id", "index", "part_title", "dance_id", "set_id", "set_parameter_display_name", "set_parameter_display_conceptor", "set_parameter_display_kind", "set_parameter_version_parameter_transposition_semitones", "set_parameter_version_parameter_first_bar", "set_parameter_version_parameter_clef", "set_parameter_version_parameter_structure", "set_parameter_version_parameter_trivia", "set_parameter_version_parameter_display_name", "set_parameter_version_parameter_display_composer", "page_type") VALUES ('0fi3-1iot-6tbq', 11, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Versions');
+INSERT INTO "dancelor"."book_content_pages" ("book_id", "index", "part_title", "dance_id", "set_id", "set_parameter_display_name", "set_parameter_display_conceptor", "set_parameter_display_kind", "set_parameter_version_parameter_transposition_semitones", "set_parameter_version_parameter_first_bar", "set_parameter_version_parameter_clef", "set_parameter_version_parameter_structure", "set_parameter_version_parameter_trivia", "set_parameter_version_parameter_display_name", "set_parameter_version_parameter_display_composer", "page_type") VALUES ('2wrv-25yu-yc07', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Versions');
 
 
 --
 -- Data for Name: books; Type: TABLE DATA; Schema: dancelor; Owner: -
 --
 
-INSERT INTO "dancelor"."books" ("id", "name", "date", "remark", "scddb_id") VALUES ('0fi3-1iot-6tbq', 'The Tam Lin Book', NULL, 'this is a remark', 298374872);
+INSERT INTO "dancelor"."books" ("id", "name", "date", "remark", "scddb_id", "short_name", "description", "cover", "is_source") VALUES ('0fi3-1iot-6tbq', 'The Tam Lin Book', NULL, 'this is a remark', 298374872, 'Tam', 'this is a description', NULL, true);
+INSERT INTO "dancelor"."books" ("id", "name", "date", "remark", "scddb_id", "short_name", "description", "cover", "is_source") VALUES ('2wrv-25yu-yc07', 'Sourceyyyyyyyy', NULL, NULL, NULL, 'Sourcey', 'sdk', NULL, true);
 
 
 --
@@ -654,8 +613,6 @@ INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "i
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('uwoe-u6ij-ikgp', 'Person', '2018-10-12 09:50:54', '2023-06-25 14:51:15', true);
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('9fdg-glrm-0zoi', 'Person', '2026-05-09 13:11:10.200905', '2026-05-09 13:11:10.200905', true);
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('lt3h-edgt-ac97', 'User', '2025-04-13 16:48:00', '2025-04-13 16:48:00', true);
-INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('2f8s-90v8-33do', 'Source', '2026-05-05 20:27:49', '2026-05-05 20:27:49', true);
-INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('2wrv-25yu-yc07', 'Source', '2026-05-10 11:47:17.753285', '2026-05-10 11:47:17.753285', true);
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('l02q-i1j0-qpoi', 'Dance', '2023-12-21 18:11:33', '2023-12-21 18:11:33', true);
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('cy5n-qvpl-k0yl', 'Dance', '2026-05-09 14:11:26', '2026-05-09 14:11:26', true);
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('0xf7-xwz9-1fhj', 'Dance', '2026-05-10 11:36:21.52889', '2026-05-10 11:36:21.52889', true);
@@ -665,13 +622,14 @@ INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "i
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('xzzb-wasm-babe', 'Version', '2023-04-04 19:45:27', '2023-06-25 15:51:15', true);
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('xsbz-vqy7-xj3s', 'Version', '2026-05-10 12:47:35', '2026-05-10 12:47:35', true);
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('jyot-ypt9-caxu', 'Version', '2026-05-12 11:11:02', '2026-05-12 11:11:02', true);
-INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('or5b-64lk-hlj5', 'Version', '2026-05-12 13:07:50', '2026-05-12 12:12:16.491412', true);
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('ului-yd9x-o35w', 'Set', '2023-05-02 12:16:55', '2023-06-25 15:51:15', true);
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('wrwk-cz9g-g3wi', 'Set', '2023-05-02 12:16:55', '2023-06-25 15:51:15', false);
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('8x83-e8ky-bhea', 'User', '2026-09-11 15:59:59.329756', '2026-09-11 15:59:59.329756', true);
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('0fi3-1iot-6tbq', 'Book', '2026-05-14 14:40:42', '2026-09-11 16:02:09.685942', true);
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('hfj6-cybi-twwr', 'User', '2026-10-08 09:46:37.57984', '2026-10-08 09:46:37.57984', true);
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('qlmq-z3p4-y749', 'Group', '2026-10-08 09:46:54.53616', '2026-10-08 09:46:54.53616', true);
+INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('or5b-64lk-hlj5', 'Version', '2026-05-12 13:07:50', '2026-12-13 09:44:37.104151', true);
+INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('2wrv-25yu-yc07', 'Book', '2026-05-10 11:47:17.753285', '2026-05-10 11:47:17.753285', true);
 
 
 --
@@ -790,6 +748,7 @@ INSERT INTO "dancelor"."migrations" ("name", "applied_at") VALUES ('m085_2026_10
 INSERT INTO "dancelor"."migrations" ("name", "applied_at") VALUES ('m086_2026_10_fix_primary_key_constraint_names', '2026-10-18 15:27:16.544137+00');
 INSERT INTO "dancelor"."migrations" ("name", "applied_at") VALUES ('m087_2026_10_rename_tables_to_plural', '2026-10-18 15:35:01.752365+00');
 INSERT INTO "dancelor"."migrations" ("name", "applied_at") VALUES ('m088_2026_10_break_dependency_from_user_to_person', '2026-10-19 06:28:18.322751+00');
+INSERT INTO "dancelor"."migrations" ("name", "applied_at") VALUES ('m089_2026_11_books_as_sources', '2026-12-13 12:28:38.595188+00');
 
 
 --
@@ -843,23 +802,6 @@ INSERT INTO "dancelor"."set_content_items" ("set_id", "index", "version_id", "ve
 
 INSERT INTO "dancelor"."sets" ("id", "name", "kind", "order", "remark") VALUES ('wrwk-cz9g-g3wi', 'A Private Set', '3x32R', '1', NULL);
 INSERT INTO "dancelor"."sets" ("id", "name", "kind", "order", "remark") VALUES ('ului-yd9x-o35w', 'Tam Lin Thrice', '3x32R', '1,2,3', NULL);
-
-
---
--- Data for Name: source_editors; Type: TABLE DATA; Schema: dancelor; Owner: -
---
-
-INSERT INTO "dancelor"."source_editors" ("source_id", "person_id") VALUES ('2f8s-90v8-33do', '4plf-srss-ihav');
-INSERT INTO "dancelor"."source_editors" ("source_id", "person_id") VALUES ('2f8s-90v8-33do', '8h62-3eis-xfem');
-INSERT INTO "dancelor"."source_editors" ("source_id", "person_id") VALUES ('2wrv-25yu-yc07', '9fdg-glrm-0zoi');
-
-
---
--- Data for Name: sources; Type: TABLE DATA; Schema: dancelor; Owner: -
---
-
-INSERT INTO "dancelor"."sources" ("id", "cover", "name", "short_name", "scddb_id", "description", "date") VALUES ('2f8s-90v8-33do', NULL, 'The Tam Lin Source', 'Tam', NULL, 'this is a description', '2012-03');
-INSERT INTO "dancelor"."sources" ("id", "cover", "name", "short_name", "scddb_id", "description", "date") VALUES ('2wrv-25yu-yc07', NULL, 'Sourceyyyyyyyy', 'Sourcey', NULL, 'sdk', NULL);
 
 
 --
@@ -967,14 +909,6 @@ INSERT INTO "dancelor"."version_destructured_transitions" ("version_id", "from_p
 
 
 --
--- Data for Name: version_sources; Type: TABLE DATA; Schema: dancelor; Owner: -
---
-
-INSERT INTO "dancelor"."version_sources" ("version_id", "source_id", "structure", "details") VALUES ('xzzb-wasm-babe', '2f8s-90v8-33do', 'AABB', NULL);
-INSERT INTO "dancelor"."version_sources" ("version_id", "source_id", "structure", "details") VALUES ('xsbz-vqy7-xj3s', '2wrv-25yu-yc07', 'AAAA', NULL);
-
-
---
 -- Data for Name: versions; Type: TABLE DATA; Schema: dancelor; Owner: -
 --
 
@@ -1039,8 +973,8 @@ INSERT INTO "dancelor"."versions" ("id", "tune_id", "key", "remark", "disambigua
 >>
 ', 32, 'AABB', false);
 INSERT INTO "dancelor"."versions" ("id", "tune_id", "key", "remark", "disambiguation", "monolithic_lilypond", "monolithic_bars", "monolithic_or_default_structure", "destructured_as_2_4") VALUES ('jyot-ypt9-caxu', 'rifw-ul36-3uq5', 'Dm', NULL, 'destructured', NULL, NULL, 'ABAB', false);
-INSERT INTO "dancelor"."versions" ("id", "tune_id", "key", "remark", "disambiguation", "monolithic_lilypond", "monolithic_bars", "monolithic_or_default_structure", "destructured_as_2_4") VALUES ('or5b-64lk-hlj5', 'gm7o-khcu-8faz', 'Dm', NULL, 'destructured w/ transitions', NULL, NULL, 'AABBAB', false);
 INSERT INTO "dancelor"."versions" ("id", "tune_id", "key", "remark", "disambiguation", "monolithic_lilypond", "monolithic_bars", "monolithic_or_default_structure", "destructured_as_2_4") VALUES ('xsbz-vqy7-xj3s', 'rifw-ul36-3uq5', 'Dm', NULL, NULL, NULL, NULL, NULL, false);
+INSERT INTO "dancelor"."versions" ("id", "tune_id", "key", "remark", "disambiguation", "monolithic_lilypond", "monolithic_bars", "monolithic_or_default_structure", "destructured_as_2_4") VALUES ('or5b-64lk-hlj5', 'gm7o-khcu-8faz', 'Dm', NULL, 'destructured w/ transitions', NULL, NULL, 'AABBAB', false);
 
 
 --
@@ -1100,14 +1034,6 @@ ALTER TABLE ONLY "dancelor"."sets"
 
 
 --
--- Name: sources pk_sources; Type: CONSTRAINT; Schema: dancelor; Owner: -
---
-
-ALTER TABLE ONLY "dancelor"."sources"
-    ADD CONSTRAINT "pk_sources" PRIMARY KEY ("id");
-
-
---
 -- Name: tunes pk_tunes; Type: CONSTRAINT; Schema: dancelor; Owner: -
 --
 
@@ -1153,14 +1079,6 @@ ALTER TABLE ONLY "dancelor"."book_content_page_versions"
 
 ALTER TABLE ONLY "dancelor"."book_content_pages"
     ADD CONSTRAINT "uq_book_content_pages_book_id_index" UNIQUE ("book_id", "index");
-
-
---
--- Name: book_sources uq_book_sources_book_id_source_id; Type: CONSTRAINT; Schema: dancelor; Owner: -
---
-
-ALTER TABLE ONLY "dancelor"."book_sources"
-    ADD CONSTRAINT "uq_book_sources_book_id_source_id" UNIQUE ("book_id", "source_id");
 
 
 --
@@ -1225,14 +1143,6 @@ ALTER TABLE ONLY "dancelor"."set_conceptors"
 
 ALTER TABLE ONLY "dancelor"."set_content_items"
     ADD CONSTRAINT "uq_set_content_items_set_id_index" UNIQUE ("set_id", "index");
-
-
---
--- Name: source_editors uq_source_editors_source_id_person_id; Type: CONSTRAINT; Schema: dancelor; Owner: -
---
-
-ALTER TABLE ONLY "dancelor"."source_editors"
-    ADD CONSTRAINT "uq_source_editors_source_id_person_id" UNIQUE ("source_id", "person_id");
 
 
 --
@@ -1308,14 +1218,6 @@ ALTER TABLE ONLY "dancelor"."version_destructured_transitions"
 
 
 --
--- Name: version_sources uq_version_sources_version_id_source_id_structure; Type: CONSTRAINT; Schema: dancelor; Owner: -
---
-
-ALTER TABLE ONLY "dancelor"."version_sources"
-    ADD CONSTRAINT "uq_version_sources_version_id_source_id_structure" UNIQUE ("version_id", "source_id", "structure");
-
-
---
 -- Name: idx_book_authors_author_id; Type: INDEX; Schema: dancelor; Owner: -
 --
 
@@ -1341,13 +1243,6 @@ CREATE INDEX "idx_book_content_pages_dance_id" ON "dancelor"."book_content_pages
 --
 
 CREATE INDEX "idx_book_content_pages_set_id" ON "dancelor"."book_content_pages" USING "btree" ("set_id");
-
-
---
--- Name: idx_book_sources_source_id; Type: INDEX; Schema: dancelor; Owner: -
---
-
-CREATE INDEX "idx_book_sources_source_id" ON "dancelor"."book_sources" USING "btree" ("source_id");
 
 
 --
@@ -1477,27 +1372,6 @@ CREATE INDEX "idx_sets_name_search" ON "dancelor"."sets" USING "gin" ("name_sear
 
 
 --
--- Name: idx_source_editors_person_id; Type: INDEX; Schema: dancelor; Owner: -
---
-
-CREATE INDEX "idx_source_editors_person_id" ON "dancelor"."source_editors" USING "btree" ("person_id");
-
-
---
--- Name: idx_sources_name; Type: INDEX; Schema: dancelor; Owner: -
---
-
-CREATE INDEX "idx_sources_name" ON "dancelor"."sources" USING "gin" ("name" "public"."gin_trgm_ops");
-
-
---
--- Name: idx_sources_name_search; Type: INDEX; Schema: dancelor; Owner: -
---
-
-CREATE INDEX "idx_sources_name_search" ON "dancelor"."sources" USING "gin" ("name_search" "public"."gin_trgm_ops");
-
-
---
 -- Name: idx_tune_composers_composer_id; Type: INDEX; Schema: dancelor; Owner: -
 --
 
@@ -1575,13 +1449,6 @@ CREATE INDEX "idx_version_arrangers_arranger_id" ON "dancelor"."version_arranger
 
 
 --
--- Name: idx_version_sources_source_id; Type: INDEX; Schema: dancelor; Owner: -
---
-
-CREATE INDEX "idx_version_sources_source_id" ON "dancelor"."version_sources" USING "btree" ("source_id");
-
-
---
 -- Name: idx_versions_tune_id; Type: INDEX; Schema: dancelor; Owner: -
 --
 
@@ -1642,22 +1509,6 @@ ALTER TABLE ONLY "dancelor"."book_content_pages"
 
 ALTER TABLE ONLY "dancelor"."book_content_pages"
     ADD CONSTRAINT "fk_book_content_pages_set_id" FOREIGN KEY ("set_id") REFERENCES "dancelor"."sets"("id");
-
-
---
--- Name: book_sources fk_book_sources_book_id; Type: FK CONSTRAINT; Schema: dancelor; Owner: -
---
-
-ALTER TABLE ONLY "dancelor"."book_sources"
-    ADD CONSTRAINT "fk_book_sources_book_id" FOREIGN KEY ("book_id") REFERENCES "dancelor"."books"("id");
-
-
---
--- Name: book_sources fk_book_sources_source_id; Type: FK CONSTRAINT; Schema: dancelor; Owner: -
---
-
-ALTER TABLE ONLY "dancelor"."book_sources"
-    ADD CONSTRAINT "fk_book_sources_source_id" FOREIGN KEY ("source_id") REFERENCES "dancelor"."sources"("id");
 
 
 --
@@ -1813,30 +1664,6 @@ ALTER TABLE ONLY "dancelor"."sets"
 
 
 --
--- Name: source_editors fk_source_editors_person_id; Type: FK CONSTRAINT; Schema: dancelor; Owner: -
---
-
-ALTER TABLE ONLY "dancelor"."source_editors"
-    ADD CONSTRAINT "fk_source_editors_person_id" FOREIGN KEY ("person_id") REFERENCES "dancelor"."persons"("id");
-
-
---
--- Name: source_editors fk_source_editors_source_id; Type: FK CONSTRAINT; Schema: dancelor; Owner: -
---
-
-ALTER TABLE ONLY "dancelor"."source_editors"
-    ADD CONSTRAINT "fk_source_editors_source_id" FOREIGN KEY ("source_id") REFERENCES "dancelor"."sources"("id");
-
-
---
--- Name: sources fk_sources_id; Type: FK CONSTRAINT; Schema: dancelor; Owner: -
---
-
-ALTER TABLE ONLY "dancelor"."sources"
-    ADD CONSTRAINT "fk_sources_id" FOREIGN KEY ("id") REFERENCES "dancelor"."entities"("id") ON UPDATE RESTRICT ON DELETE RESTRICT;
-
-
---
 -- Name: tune_composers fk_tune_composers_composer_id; Type: FK CONSTRAINT; Schema: dancelor; Owner: -
 --
 
@@ -1922,22 +1749,6 @@ ALTER TABLE ONLY "dancelor"."version_destructured_parts"
 
 ALTER TABLE ONLY "dancelor"."version_destructured_transitions"
     ADD CONSTRAINT "fk_version_destructured_transitions_version_id" FOREIGN KEY ("version_id") REFERENCES "dancelor"."versions"("id");
-
-
---
--- Name: version_sources fk_version_sources_source_id; Type: FK CONSTRAINT; Schema: dancelor; Owner: -
---
-
-ALTER TABLE ONLY "dancelor"."version_sources"
-    ADD CONSTRAINT "fk_version_sources_source_id" FOREIGN KEY ("source_id") REFERENCES "dancelor"."sources"("id");
-
-
---
--- Name: version_sources fk_version_sources_version_id; Type: FK CONSTRAINT; Schema: dancelor; Owner: -
---
-
-ALTER TABLE ONLY "dancelor"."version_sources"
-    ADD CONSTRAINT "fk_version_sources_version_id" FOREIGN KEY ("version_id") REFERENCES "dancelor"."versions"("id");
 
 
 --

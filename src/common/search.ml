@@ -236,28 +236,6 @@ module Dance_query = struct
   let print = Query.make_printer print_operators
 end
 
-module Source_query = struct
-  type specific = {
-    editor: Person_id.t list option; [@default None]
-  }
-  [@@deriving make, yojson]
-
-  type t = specific Query.t
-  [@@deriving yojson]
-
-  let parse_operators = fun {Query_parser.parse_operator} ->
-    let editor = parse_operator "editor" (List.map Id.of_string_exn) in
-      {editor}
-
-  let parse = Query.make_parser parse_operators
-
-  let print_operators = fun {Query_printer.print_operator} query ->
-    let {editor} = query in
-    print_operator "editor" (List.map Id.to_string) editor
-
-  let print = Query.make_printer print_operators
-end
-
 module Tune_query = struct
   type specific = {
     kind: Kind_base.t list option; [@default None]
@@ -287,7 +265,6 @@ module Version_query = struct
   type specific = {
     tune: Tune_query.specific; [@default Tune_query.make_specific ()]
     key: Music.Key.t list option; [@default None]
-    source: Source_id.t list option; [@default None]
   }
   [@@deriving make, yojson]
 
@@ -297,16 +274,14 @@ module Version_query = struct
   let parse_operators = fun {Query_parser.parse_operator} ->
     let tune = Tune_query.parse_operators {parse_operator} in
     let key = parse_operator "key" (List.map Music.Key.of_string) in
-    let source = parse_operator "source" (List.map Id.of_string_exn) in
-      {tune; key; source}
+      {tune; key}
 
   let parse = Query.make_parser parse_operators
 
   let print_operators = fun {Query_printer.print_operator} query ->
-    let {tune; key; source} = query in
+    let {tune; key} = query in
     Tune_query.print_operators {print_operator} tune;
-    print_operator "key" (List.map Music.Key.to_string) key;
-    print_operator "source" (List.map Id.to_string) source
+    print_operator "key" (List.map Music.Key.to_string) key
 
   let print = Query.make_printer print_operators
 end
@@ -380,7 +355,6 @@ let parse_query_generic ~restrict_specific_type =
       (* resources *)
       | ["person"] -> `Person (Person_query.parse_operators {parse_operator})
       | ["dance"] -> `Dance (Dance_query.parse_operators {parse_operator})
-      | ["source"] -> `Source (Source_query.parse_operators {parse_operator})
       | ["tune"] -> `Tune (Tune_query.parse_operators {parse_operator})
       | ["version"] -> `Version (Version_query.parse_operators {parse_operator})
       | ["set"] -> `Set (Set_query.parse_operators {parse_operator})
@@ -399,7 +373,6 @@ module Resource_query = struct
   type specific = [
     | `Person of Person_query.specific
     | `Dance of Dance_query.specific
-    | `Source of Source_query.specific
     | `Tune of Tune_query.specific
     | `Version of Version_query.specific
     | `Set of Set_query.specific
@@ -449,7 +422,6 @@ module Entity_query = struct
         (* resources *)
         | Some`Person query -> print_operator "type" Fun.id (Some ["person"]); Person_query.print_operators {print_operator} query
         | Some`Dance query -> print_operator "type" Fun.id (Some ["dance"]); Dance_query.print_operators {print_operator} query
-        | Some`Source query -> print_operator "type" Fun.id (Some ["source"]); Source_query.print_operators {print_operator} query
         | Some`Tune query -> print_operator "type" Fun.id (Some ["tune"]); Tune_query.print_operators {print_operator} query
         | Some`Version query -> print_operator "type" Fun.id (Some ["version"]); Version_query.print_operators {print_operator} query
         | Some`Set query -> print_operator "type" Fun.id (Some ["set"]); Set_query.print_operators {print_operator} query

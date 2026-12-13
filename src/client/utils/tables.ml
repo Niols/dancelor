@@ -23,22 +23,12 @@ let block_details content = p ~a: [a_class ["mb-0"; "opacity-50"; "lh-sm"]] [sma
 let format_forbidden f = function
   | Allowed set -> f set
   | Forbidden -> span ~a: [a_class ["badge"; "text-bg-secondary"; "pe-none"]] [Icon.html ~i ~a_class ~a_title (Other Forbidden); txt " Private"]
+let format_forbidden_list f = function
+  | Allowed set -> f set
+  | Forbidden -> [span ~a: [a_class ["badge"; "text-bg-secondary"; "pe-none"]] [Icon.html ~i ~a_class ~a_title (Other Forbidden); txt " Private"]]
 
 let part_row ?classes ?onclick ?(prefix = []) ?(suffix = []) title =
   row ?classes ?onclick (prefix @ [td ~a: [a_colspan 3] [txt title]] @ suffix)
-
-let source_row ?classes ?onclick ?in_search ?(prefix = []) ?(suffix = []) (source : Source_row.t) =
-  row
-    ?classes
-    ?onclick
-    (
-      prefix @
-      [td [Formatters.Source.name_row ~link: (onclick = None) ?in_search source];
-      td [txt @@ Option.fold ~none: "" ~some: (Partial_date.to_pretty_string ~short: true) source.date];
-      td (Formatters.Person.names ~links: (onclick = None) ~short: true source.editors);
-      ] @
-      suffix
-    )
 
 let person_row ?classes ?onclick ?in_search ?(prefix = []) ?(suffix = []) (person : Person_row.t) =
   row
@@ -57,7 +47,7 @@ let dance_row ?classes ?onclick ?in_search ?(prefix = []) ?(suffix = []) (dance 
     ?onclick
     (
       prefix @
-      [td (Formatters.Dance.name_and_disambiguation ~link: (onclick = None) ?in_search dance);
+      [td (Formatters.Dance.name_disambiguation_and_sources ~links: (onclick = None) ?in_search dance);
       td [txt @@ Kind.Dance.to_string dance.kind];
       td (Formatters.Person.names ~links: (onclick = None) ~short: true dance.devisers);
       ] @
@@ -129,7 +119,7 @@ let set_or_forbidden_row ?classes ?onclick ?in_search ?params ?(prefix = []) ?(s
     (
       prefix @
       [td (
-        [format_forbidden (Formatters.Set.name_row ~link: (onclick = None) ?in_search) set] @
+        format_forbidden_list (Formatters.Set.name_disambiguation_and_sources ~links: (onclick = None) ?in_search) set @
         Option.fold
           (Option.bind params Set_parameters.display_name)
           ~none: []
@@ -279,7 +269,6 @@ let entity_row ?classes ?onclick ?(prefix = []) ?(permission_suffix = true) ?(su
           [
             let permission =
               match entity with
-              | `Source _ -> None
               | `Person _ -> None
               | `Dance _ -> None
               | `Tune _ -> None
@@ -308,7 +297,6 @@ let entity_row ?classes ?onclick ?(prefix = []) ?(permission_suffix = true) ?(su
   in
   let suffix = permission_suffix @ suffix in
   match entity with
-  | `Source source -> source_row ?classes ?onclick ?in_search ~prefix ~suffix source
   | `Person person -> person_row ?classes ?onclick ?in_search ~prefix ~suffix person
   | `Dance dance -> dance_row ?classes ?onclick ?in_search ~prefix ~suffix dance
   | `Book book -> book_row ?classes ?onclick ?in_search ~prefix ~suffix book

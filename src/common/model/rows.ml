@@ -42,22 +42,11 @@ module Dance_row = struct
     kind: Kind_dance.t;
     devisers: Person_name.t list; [@default []]
     disambiguation: string option; [@default None]
+    sources: Source_short_names.t;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
   let to_name : t -> Dance_name.t = fun {id; name; _} -> {id; name}
-end
-
-module Source_row = struct
-  type t = {
-    id: Source_id.t;
-    name: string;
-    date: Partial_date.t option; [@default None]
-    editors: Person_name.t list; [@default []]
-  }
-  [@@deriving eq, yojson, fields, show {with_path = false}]
-
-  let to_name : t -> Source_name.t = fun {id; name; _} -> {id; name}
 end
 
 module Tune_row = struct
@@ -82,7 +71,7 @@ module Version_row = struct
   type t = {
     id: Version_id.t;
     tune: Tune_row.t;
-    sources: Source_short_name.t list; [@default []]
+    sources: Source_short_names.t;
     disambiguation: string option; [@default None]
     arrangers: Person_name.t list; [@default []]
     content: content;
@@ -100,6 +89,7 @@ module Set_row = struct
     conceptors: Person_name.t list; [@default []]
     tunes: Version_name.t list; [@default []]
     permission: Permission.t;
+    sources: Source_short_names.t;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
@@ -124,7 +114,6 @@ module Resource_row = struct
   type t = [
     | `Person of Person_row.t
     | `Dance of Dance_row.t
-    | `Source of Source_row.t
     | `Tune of Tune_row.t
     | `Version of Version_row.t
     | `Set of Set_row.t
@@ -135,7 +124,6 @@ module Resource_row = struct
   let to_id : t -> Resource_id.t = function
     | `Person p -> `Person p.id
     | `Dance d -> `Dance d.id
-    | `Source s -> `Source s.id
     | `Tune t -> `Tune t.id
     | `Version v -> `Version v.id
     | `Set s -> `Set s.id
@@ -162,7 +150,6 @@ module Entity_row = struct
   let classify : t -> (Resource_row.t, Principal_row.t) resource_or_principal = function
     | `Person x -> Resource (`Person x)
     | `Dance x -> Resource (`Dance x)
-    | `Source x -> Resource (`Source x)
     | `Tune x -> Resource (`Tune x)
     | `Version x -> Resource (`Version x)
     | `Set x -> Resource (`Set x)

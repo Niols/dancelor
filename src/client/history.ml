@@ -43,7 +43,6 @@ let get_resource_ids () : Resource_id.t list =
   let resource_id : type a r. (a, Resource_id.t option, r) Endpoints.Page.t -> a = function
     | Person View -> (fun _ -> some % Resource_id.person)
     | Dance View -> (fun _ -> some % Resource_id.dance)
-    | Source View -> (fun _ -> some % Resource_id.source)
     | Tune View -> (fun _ -> some % Resource_id.tune)
     | Version View -> (fun _ _ -> some % Resource_id.version)
     | Set View -> (fun _ -> some % Resource_id.set)

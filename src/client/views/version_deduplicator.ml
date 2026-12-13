@@ -35,26 +35,6 @@ let confirmation_dialog ~this_version_id ~other_version_id =
       failwith "Version de-duplicator: these two versions do not share the same key.";
     let the_key = other_version.key in
     (* FIXME: can do better? *)
-    (* sources *)
-    (
-      match this_version.sources with
-      | [] -> ()
-      | _ ->
-        add_other_version_changes [
-          txt "add the following sources:";
-          ul (
-            List.map
-              (fun source ->
-                li [
-                  Formatters.Source.name (Version_form.source_to_name source);
-                  txtf " (%s)" (NEString.to_string @@ Version_content.Structure.to_string source.structure);
-                ]
-              )
-              this_version.sources
-          );
-        ]
-    );
-    let the_sources = other_version.sources @ this_version.sources in
     (* arrangers *)
     if this_version.arrangers <> other_version.arrangers then
       failwith "Version de-duplicator: these two versions do not share the same arrangers.";
@@ -98,7 +78,6 @@ let confirmation_dialog ~this_version_id ~other_version_id =
                   Version_form.tune =
                   the_tune;
                   key = the_key;
-                  sources = the_sources;
                   arrangers = the_arrangers;
                   remark = the_remark;
                   disambiguation = the_disambiguation;

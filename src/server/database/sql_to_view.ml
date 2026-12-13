@@ -12,18 +12,21 @@ let person_sql_to_view ~id ~name ~copyright_name ~scddb_id ~composed_tunes_are_p
     published_tunes_are_public;
   }
 
-let source_sql_to_view ~id ~name ~short_name ~editors ~scddb_id ~description ~date ~(k : Source_view.t -> 'w) : 'w =
-  k {
-    id;
-    name;
-    short_name;
-    editors;
-    scddb_id = Option.map Int64.to_int scddb_id;
-    description;
-    date = Option.map (Option.get % Partial_date.from_string) date;
-  }
-
-let dance_sql_to_view ~id ~name ~extra_names ~kind ~devisers ~scddb_id ~disambiguation ~date ~two_chords ~tunes ~(k : Dance_view.t -> 'w) : 'w =
+let dance_sql_to_view
+    ~id
+    ~name
+    ~extra_names
+    ~kind
+    ~devisers
+    ~scddb_id
+    ~disambiguation
+    ~date
+    ~two_chords
+    ~tunes
+    ~book_sources
+    ~(k : Dance_view.t -> 'w)
+    : 'w
+  =
   k {
     id;
     name;
@@ -35,9 +38,19 @@ let dance_sql_to_view ~id ~name ~extra_names ~kind ~devisers ~scddb_id ~disambig
     date = Option.map (Option.get % Partial_date.from_string) date;
     two_chords;
     tunes;
+    sources = {books = book_sources};
   }
 
-let tune_sql_to_version_row_without_tune ~id ~sources ~disambiguation ~arrangers ~monolithic_bars ~monolithic_or_default_structure ~(k : Tune_view.version_row_without_tune -> 'w) : 'w =
+let tune_sql_to_version_row_without_tune
+    ~id
+    ~book_sources
+    ~disambiguation
+    ~arrangers
+    ~monolithic_bars
+    ~monolithic_or_default_structure
+    ~(k : Tune_view.version_row_without_tune -> 'w)
+    : 'w
+  =
   let content : Version_row.content =
     match (monolithic_bars, monolithic_or_default_structure) with
     | (None, None) -> No_content
@@ -51,7 +64,7 @@ let tune_sql_to_version_row_without_tune ~id ~sources ~disambiguation ~arrangers
   in
   k {
     id;
-    sources;
+    sources = {books = book_sources};
     disambiguation;
     arrangers;
     content;
@@ -71,21 +84,6 @@ let tune_sql_to_view ~id ~name ~extra_names ~kind ~composers ~dances ~remark ~sc
     versions;
   }
 
-let version_sql_to_source
-    ~id
-    ~name
-    ~structure
-    ~details
-    ~(k : Version_view.source -> 'w)
-    : 'w
-  =
-  k {
-    id;
-    name;
-    structure = Option.get (Version_content.Structure.of_string (NEString.of_string_exn structure));
-    details;
-  }
-
 let version_sql_to_view
     ~id
     ~tune_id
@@ -94,7 +92,7 @@ let version_sql_to_view
     ~remark
     ~monolithic_bars
     ~monolithic_or_default_structure
-    ~sources
+    ~book_sources
     ~arrangers
     ~tune_name
     ~tune_kind
@@ -139,7 +137,7 @@ let version_sql_to_view
       ~versions: tune_versions
       ~k: Fun.id;
     key = Music.Key.of_string key;
-    sources;
+    sources = {books = book_sources};
     remark;
     disambiguation;
     arrangers;
@@ -159,6 +157,7 @@ let set_sql_to_view
     ~content
     ~order
     ~remark
+    ~book_sources
     ~(k : Set_view.t -> 'w)
     : 'w
   =
@@ -171,6 +170,7 @@ let set_sql_to_view
     order = Set_order.of_string order;
     remark;
     permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
+    sources = {books = book_sources};
   }
 
 let book_sql_to_view
@@ -181,24 +181,30 @@ let book_sql_to_view
     ~actor_group_name
     ~actor_is_omniscient_administrator
     ~name
+    ~short_name
+    ~description
     ~date
     ~authors
     ~contents
     ~remark
-    ~sources
     ~scddb_id
+    ~is_source
+    ~has_cover
     ~(k : Book_view.t -> 'w)
     : 'w
   =
   k {
     id;
     name;
+    short_name;
+    description;
     date = Option.map (Option.get % Partial_date.from_string) date;
     authors;
     contents;
     remark;
-    sources;
     scddb_id = Option.map Int64.to_int scddb_id;
+    is_source;
+    has_cover;
     warnings = [];
     permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
   }

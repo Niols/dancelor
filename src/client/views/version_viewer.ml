@@ -263,36 +263,28 @@ let body tune_or_version_id (tune : Tune_view.t) (version : Version_view.t optio
       version
       ~none: []
       ~some: (fun version ->
-        let show_source_group (source_group : Version_view.source list) =
-          span @@
-            let source = List.hd source_group in
-            [Formatters.Source.name @@ Version_view.source_to_name source] @
-            (
-              List.concat @@
-              List.interspersei
-                (fun _ -> [txt ", "])
-                ~last: (fun _ -> [txt " and "]) @@
-              List.map
-                (fun ({details; structure; _}: Version_view.source) ->
-                  [
-                    Option.fold details ~none: (txt "") ~some: (txtf " %s");
-                    txtf " as %s" (NEString.to_string (Version_content.Structure.to_string structure));
-                  ]
-                )
-                source_group
-            ) @
-              [txt "."]
+        let show_book_source_group (book_source_group : Book_name.t list) =
+          span [
+            Formatters.Book.name @@ List.hd book_source_group;
+            txt ".";
+          ]
         in
-        match List.group ~by: (fun (s1 : Version_view.source) (s2 : Version_view.source) -> Id.equal' s1.id s2.id) version.Version_view.sources with
+        let group get_id list = List.group ~by: (fun s1 s2 -> Id.equal' (get_id s1) (get_id s2)) list in
+        match
+        (* group (fun (s : Version_view.source_source) -> s.id) version.Version_view.sources.sources, *)
+        group Book_name.id version.Version_view.sources.books with
         | [] -> []
-        | source_groups ->
+        | book_source_groups ->
           [
             section ~a: [a_class ["mt-2"]] [
               txt "This specific version appears:";
               ul (
+                (* List.map *)
+                (*   (fun source_source_group -> li [txt "in source "; show_source_source_group source_source_group]) *)
+                (*   source_source_groups @ *)
                 List.map
-                  (fun source_group -> li [txt "in "; show_source_group source_group])
-                  source_groups
+                  (fun book_source_group -> li [txt "in book "; show_book_source_group book_source_group])
+                  book_source_groups
               );
             ];
           ]
