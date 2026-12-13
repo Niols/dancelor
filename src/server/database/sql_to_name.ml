@@ -15,3 +15,6 @@ let version_sql_to_name ~id ~name ~(k : Version_name.t -> 'w) : 'w =
 
 let group_sql_to_name ~id ~name ~(k : Group_name.t -> 'w) : 'w =
   k {id; name}
+
+let book_sql_to_name ~id ~name ~(k : Book_name.t -> 'w) : 'w =
+  k {id; name}

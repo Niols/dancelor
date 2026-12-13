@@ -11,9 +11,28 @@ module Tune_sql = Tune_sql.Sqlgg(Sqlgg_postgresql)
 let get_extra_names_for db tune_ids =
   Utils.fold_to_get_list (Tune_sql.Fold.get_extra_names_for db ~tune_ids) (fun k ~tune_id ~extra_name -> k tune_id extra_name)
 
+let book_sources_for_dances_of db tune_ids =
+  Utils.fold_to_get_list
+    (Tune_sql.Fold.book_sources_for_dances_of db ~tune_ids)
+    (fun k ~dance_id -> book_sql_to_short_name ~k: (k dance_id))
+
+let devisers_for_dances_of db tune_ids =
+  Utils.fold_to_get_list
+    (Tune_sql.Fold.get_devisers_for_dances_of db ~tune_ids)
+    (fun k ~dance_id -> person_sql_to_name ~k: (k dance_id))
+
 let get_dances_for db tune_ids =
-  let%lwt devisers_for = Utils.fold_to_get_list (Tune_sql.Fold.get_devisers_for_dances_of db ~tune_ids) (fun k ~dance_id -> person_sql_to_name ~k: (k dance_id)) in
-  Utils.fold_to_get_list (Tune_sql.Fold.get_dances_for db ~tune_ids) (fun k ~tune_id ~id -> dance_sql_to_row ~id ~devisers: (devisers_for id) ~k: (k tune_id))
+  let%lwt book_sources_for = book_sources_for_dances_of db tune_ids in
+  let%lwt devisers_for = devisers_for_dances_of db tune_ids in
+  Utils.fold_to_get_list
+    (Tune_sql.Fold.get_dances_for db ~tune_ids)
+    (fun k ~tune_id ~id ->
+      dance_sql_to_row
+        ~id
+        ~book_sources: (book_sources_for id)
+        ~devisers: (devisers_for id)
+        ~k: (k tune_id)
+    )
 
 let get_versions_for db tune_ids =
   let%lwt book_sources_for = Utils.fold_to_get_list (Tune_sql.Fold.get_book_sources_for_versions_of db ~tune_ids) (fun k ~version_id -> book_sql_to_short_name ~k: (k version_id)) in

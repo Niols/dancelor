@@ -385,20 +385,15 @@ JOIN "tune_composers" USING ("tune_id")
 JOIN "persons" ON "tune_composers"."composer_id" = "persons"."id"
 ORDER BY "tune_composers"."index";
 
--- @get_version_book_sources_for
-WITH "versions" AS &version_ids_in_book,
-     "books" AS &source_book_short_names
+-- @get_version_book_source_short_names_for
+WITH
+    "version_book_sources" AS &version_book_sources,
+    "versions" AS &version_ids_in_book,
+    "books" AS &book_short_names
 SELECT "version_id", "books".*
 FROM "versions"
-JOIN (
-    SELECT "version_id", "book_id"
-    FROM "book_content_page_versions"
-  UNION
-    SELECT "version_id", "book_id"
-    FROM "book_content_pages"
-    JOIN "set_content_items" ON "book_content_pages"."set_id" = "set_content_items"."set_id"
-) AS "versions_in_books" USING ("version_id")
-JOIN "books" ON "versions_in_books"."book_id" = "books"."id";
+JOIN "version_book_sources" USING ("version_id")
+JOIN "books" ON "version_book_sources"."book_id" = "books"."id";
 
 -- @get_version_arrangers_for
 WITH "versions" AS &version_ids_in_book,
@@ -438,3 +433,27 @@ ORDER BY "dance_devisers"."index";
 SELECT "cover"
 FROM "books"
 WHERE "id" = @id;
+
+-- @book_sources_for_dances_of
+WITH
+    "book_sources" AS &dance_book_sources,
+    "other_books" AS &book_short_names,
+    "dances" AS &dance_ids_in_book
+SELECT
+    "dance_id",
+    "other_books".*
+FROM "other_books"
+JOIN "book_sources" ON "other_books"."id" = "book_sources"."book_id"
+JOIN "dances" USING ("dance_id");
+
+-- @book_sources_for_sets_of
+WITH
+    "book_sources" AS &set_book_sources,
+    "other_books" AS &book_short_names,
+    "sets" AS &set_ids_in_book
+SELECT
+    "set_id",
+    "other_books".*
+FROM "other_books"
+JOIN "book_sources" ON "other_books"."id" = "book_sources"."book_id"
+JOIN "sets" USING ("set_id");

@@ -56,6 +56,33 @@ let body (dance : Dance_view.t) = [
       | None -> []
       | Some date -> [txt "Devised "; txt (Partial_date.to_pretty_string ~at: true date); txt "."]
     );
+  div (
+    let show_book_source_group (book_source_group : Book_name.t list) =
+      span [
+        Formatters.Book.name @@ List.hd book_source_group;
+        txt ".";
+      ]
+    in
+    let group get_id list = List.group ~by: (fun s1 s2 -> Id.equal' (get_id s1) (get_id s2)) list in
+    match
+    (* group (fun (s : Version_view.source_source) -> s.id) version.Version_view.sources.sources, *)
+    group Book_name.id dance.sources.books with
+    | [] -> []
+    | book_source_groups ->
+      [
+        section ~a: [a_class ["mt-2"]] [
+          txt "This specific version appears:";
+          ul (
+            (* List.map *)
+            (*   (fun source_source_group -> li [txt "in source "; show_source_source_group source_source_group]) *)
+            (*   source_source_groups @ *)
+            List.map
+              (fun book_source_group -> li [txt "in book "; show_book_source_group book_source_group])
+              book_source_groups
+          );
+        ];
+      ]
+  );
   div
     [
       h3 [txt "Recommended Tunes"];

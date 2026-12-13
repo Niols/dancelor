@@ -83,3 +83,17 @@ module Group_name = struct
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 end
+
+module Source_short_names = struct
+  type t = {
+    books: Book_short_name.t list; [@default []]
+  }
+  [@@deriving eq, yojson, show {with_path = false}]
+end
+
+module Source_names = struct
+  type t = {
+    books: Book_name.t list; [@default []]
+  }
+  [@@deriving yojson]
+end

@@ -23,6 +23,42 @@ let several' f versions =
   |> List.flatten
   |> span
 
+let book_short_name ?(link = true) ?in_search (book : Book_short_name.t) =
+  if link then
+    a
+      ~a: [R.a_href @@ S.map (fun in_search -> Endpoints.Page.href_book ?in_search book.id) (switch_signal_option in_search)]
+      [txt book.short_name]
+  else
+    txt book.short_name
+
+let disambiguation_and_sources ?links (disambiguation : string option) (sources : Source_short_names.t) =
+  let sources_block =
+    match (* sources.sources, *) sources.books with
+    | [] -> []
+    | books ->
+      List.flatten [
+        [txt " (in "];
+        List.interspersei
+          (fun _ -> txt ", ")
+          ~last: (fun _ -> txt " and ")
+          (
+            (* List.map (Source.short_name ?link: links) sources @ *)
+            List.map (book_short_name ?link: links) books
+          );
+        [txt ")"];
+      ]
+  in
+  let disambiguation_block =
+    Option.fold
+      disambiguation
+      ~none: []
+      ~some: (fun disambiguation -> [txt " "; details [txtf "(%s)" disambiguation]])
+  in
+  [
+    details sources_block;
+    details disambiguation_block;
+  ]
+
 module Person = struct
   let name ?(link = true) ?in_search (person : Person_name.t) =
     if link then
@@ -64,13 +100,8 @@ module Dance = struct
 
   let name_row ?link ?in_search dance = name ?link ?in_search (Dance_row.to_name dance)
 
-  let name_and_disambiguation ?link ?in_search (dance : Dance_row.t) =
-    let disambiguation_block =
-      match dance.disambiguation with
-      | None -> []
-      | Some disambiguation -> [span ~a: [a_class ["opacity-50"]] [txtf " (%s)" disambiguation]]
-    in
-    name_row ?link ?in_search dance :: disambiguation_block
+  let name_disambiguation_and_sources ?links ?in_search (dance : Dance_row.t) =
+    name_row ?link: links ?in_search dance :: disambiguation_and_sources ?links dance.disambiguation dance.sources
 
   let aka (dance : Dance_view.t) =
     match dance.extra_names with
@@ -104,14 +135,6 @@ module Tune = struct
       (txtf "%s by " @@ kind ~capitalised: true) :: Person.names_with_details composers
 end
 
-let book_short_name ?(link = true) ?in_search (book : Book_short_name.t) =
-  if link then
-    a
-      ~a: [R.a_href @@ S.map (fun in_search -> Endpoints.Page.href_book ?in_search book.id) (switch_signal_option in_search)]
-      [txt book.short_name]
-  else
-    txt book.short_name
-
 module Version = struct
   let id id =
     span [a ~a: [a_href @@ Endpoints.Page.href_version id] [txt @@ Id.to_string id]]
@@ -135,33 +158,7 @@ module Version = struct
   let names ?link versions = several (name ?link) versions
 
   let name_disambiguation_and_sources ?links ?in_search ?in_set (version : Version_row.t) =
-    let sources_block =
-      match (* version.sources.sources, *) version.sources.books with
-      | [] -> []
-      | books ->
-        List.flatten [
-          [txt " (in "];
-          List.interspersei
-            (fun _ -> txt ", ")
-            ~last: (fun _ -> txt " and ")
-            (
-              (* List.map (Source.short_name ?link: links) sources @ *)
-              List.map (book_short_name ?link: links) books
-            );
-          [txt ")"];
-        ]
-    in
-    let disambiguation_block =
-      Option.fold
-        version.disambiguation
-        ~none: []
-        ~some: (fun disambiguation -> [txt " "; details [txtf "(%s)" disambiguation]])
-    in
-    [
-      name_row ?link: links ?in_search ?in_set version;
-      details sources_block;
-      details disambiguation_block;
-    ]
+    name_row ?link: links ?in_search ?in_set version :: disambiguation_and_sources ?links version.disambiguation version.sources
 
   let composer_and_arranger ?(short = false) ?links (version : Version_row.t) =
     Person.names ?links ~short version.tune.composers @
@@ -224,6 +221,9 @@ module Set = struct
         [txt set.name]
     else
       txt set.name
+
+  let name_disambiguation_and_sources ?links ?in_search (set : Set_row.t) =
+    name_row ?link: links ?in_search set :: disambiguation_and_sources ?links None set.sources
 
   let tunes ?links (set : Set_row.t) =
     set.tunes

@@ -12,7 +12,21 @@ let person_sql_to_view ~id ~name ~copyright_name ~scddb_id ~composed_tunes_are_p
     published_tunes_are_public;
   }
 
-let dance_sql_to_view ~id ~name ~extra_names ~kind ~devisers ~scddb_id ~disambiguation ~date ~two_chords ~tunes ~(k : Dance_view.t -> 'w) : 'w =
+let dance_sql_to_view
+    ~id
+    ~name
+    ~extra_names
+    ~kind
+    ~devisers
+    ~scddb_id
+    ~disambiguation
+    ~date
+    ~two_chords
+    ~tunes
+    ~book_sources
+    ~(k : Dance_view.t -> 'w)
+    : 'w
+  =
   k {
     id;
     name;
@@ -24,6 +38,7 @@ let dance_sql_to_view ~id ~name ~extra_names ~kind ~devisers ~scddb_id ~disambig
     date = Option.map (Option.get % Partial_date.from_string) date;
     two_chords;
     tunes;
+    sources = {books = book_sources};
   }
 
 let tune_sql_to_version_row_without_tune
@@ -67,17 +82,6 @@ let tune_sql_to_view ~id ~name ~extra_names ~kind ~composers ~dances ~remark ~sc
     scddb_id = Option.map Int64.to_int scddb_id;
     date = Option.map (Option.get % Partial_date.from_string) date;
     versions;
-  }
-
-let version_sql_to_book_source
-    ~id
-    ~name
-    ~(k : Version_view.book_source -> 'w)
-    : 'w
-  =
-  k {
-    id;
-    name;
   }
 
 let version_sql_to_view
@@ -153,6 +157,7 @@ let set_sql_to_view
     ~content
     ~order
     ~remark
+    ~book_sources
     ~(k : Set_view.t -> 'w)
     : 'w
   =
@@ -165,6 +170,7 @@ let set_sql_to_view
     order = Set_order.of_string order;
     remark;
     permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
+    sources = {books = book_sources};
   }
 
 let book_sql_to_view

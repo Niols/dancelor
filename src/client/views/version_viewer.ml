@@ -263,7 +263,7 @@ let body tune_or_version_id (tune : Tune_view.t) (version : Version_view.t optio
       version
       ~none: []
       ~some: (fun version ->
-        let show_book_source_group (book_source_group : Version_view.book_source list) =
+        let show_book_source_group (book_source_group : Book_name.t list) =
           span [
             Formatters.Book.name @@ List.hd book_source_group;
             txt ".";
@@ -272,7 +272,7 @@ let body tune_or_version_id (tune : Tune_view.t) (version : Version_view.t optio
         let group get_id list = List.group ~by: (fun s1 s2 -> Id.equal' (get_id s1) (get_id s2)) list in
         match
         (* group (fun (s : Version_view.source_source) -> s.id) version.Version_view.sources.sources, *)
-        group (fun (s : Version_view.book_source) -> s.id) version.Version_view.sources.books with
+        group Book_name.id version.Version_view.sources.books with
         | [] -> []
         | book_source_groups ->
           [

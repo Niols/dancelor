@@ -45,6 +45,7 @@ module Dance_view = struct
     date: Partial_date.t option; [@default None]
     two_chords: two_chords;
     tunes: Tune_row.t list; [@default []]
+    sources: Source_names.t;
   }
   [@@deriving yojson, fields]
 
@@ -53,12 +54,9 @@ module Dance_view = struct
 end
 
 module Tune_view = struct
-  type sources = Version_row.sources
-  [@@deriving yojson]
-
   type version_row_without_tune = {
     id: Version_id.t;
-    sources: sources;
+    sources: Source_short_names.t;
     disambiguation: string option; [@default None]
     arrangers: Person_name.t list; [@default []]
     content: Version_row.content;
@@ -93,14 +91,6 @@ module Tune_view = struct
 end
 
 module Version_view = struct
-  type book_source = Book_name.t
-  [@@deriving yojson]
-
-  type sources = {
-    books: book_source list; [@default []]
-  }
-  [@@deriving yojson]
-
   type content =
     | No_content
     | Destructured of {default_structure: Version_content.Structure.t}
@@ -111,7 +101,7 @@ module Version_view = struct
     id: Version_id.t;
     tune: Tune_view.t;
     key: Music.Key.t;
-    sources: sources;
+    sources: Source_names.t;
     arrangers: Person_name.t list; [@default []]
     remark: string option; [@default None]
     disambiguation: string option; [@default None]
@@ -131,6 +121,7 @@ module Set_view = struct
     kind: Kind.Dance.t;
     content: (Version_row.t * Version_parameters.t) list; [@default []] (** FIXME: more compact content *)
     order: Set_order.t;
+    sources: Source_names.t;
     remark: string option; [@default None]
     permission: Permission.t;
   }

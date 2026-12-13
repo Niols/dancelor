@@ -10,13 +10,14 @@ let person_sql_to_tune_composer ~id ~name ~details ~(k : Tune_form.composer -> '
     details = Option.map NEString.of_string_exn details;
   }
 
-let dance_sql_to_row ~id ~name ~kind ~devisers ~disambiguation ~(k : Dance_row.t -> 'w) : 'w =
+let dance_sql_to_row ~id ~book_sources ~name ~kind ~devisers ~disambiguation ~(k : Dance_row.t -> 'w) : 'w =
   k {
     id;
     name;
     kind = Kind.Dance.of_string kind;
     devisers;
     disambiguation;
+    sources = {books = book_sources};
   }
 
 let tune_sql_to_row ~id ~name ~kind ~composers ~(k : Tune_row.t -> 'w) : 'w =
@@ -79,6 +80,7 @@ let sql_to_permission
 
 let set_sql_to_row
     ~id
+    ~book_sources
     ~entity_is_public
     ~actor_role
     ~actor_group_id
@@ -98,6 +100,7 @@ let set_sql_to_row
     conceptors;
     tunes;
     permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
+    sources = {books = book_sources};
   }
 
 let book_sql_to_row

@@ -50,6 +50,7 @@ module Dance_form = struct
     kind;
     devisers;
     disambiguation = Option.map NEString.to_string disambiguation;
+    sources = {books = []};
   }
 end
 
@@ -128,7 +129,15 @@ module Set_form = struct
     let tunes = List.map (Version_row.to_name % fst) contents in
     (* FIXME: grab proper permissions from somewhere, maybe pass to [to_row] *)
     let permission = {Permission.entity_is_public = false; actor_role = None; actor_is_omniscient_administrator = false} in
-      {id; name = NEString.to_string name; kind; conceptors; tunes; permission}
+    {
+      id;
+      name = NEString.to_string name;
+      kind;
+      conceptors;
+      tunes;
+      permission;
+      sources = {books = []};
+    }
 end
 
 module Book_form = struct

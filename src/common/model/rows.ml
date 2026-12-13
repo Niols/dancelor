@@ -42,6 +42,7 @@ module Dance_row = struct
     kind: Kind_dance.t;
     devisers: Person_name.t list; [@default []]
     disambiguation: string option; [@default None]
+    sources: Source_short_names.t;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
@@ -61,11 +62,6 @@ module Tune_row = struct
 end
 
 module Version_row = struct
-  type sources = {
-    books: Book_short_name.t list; [@default []]
-  }
-  [@@deriving eq, yojson, show {with_path = false}]
-
   type content =
     | No_content
     | Destructured
@@ -75,7 +71,7 @@ module Version_row = struct
   type t = {
     id: Version_id.t;
     tune: Tune_row.t;
-    sources: sources;
+    sources: Source_short_names.t;
     disambiguation: string option; [@default None]
     arrangers: Person_name.t list; [@default []]
     content: content;
@@ -93,6 +89,7 @@ module Set_row = struct
     conceptors: Person_name.t list; [@default []]
     tunes: Version_name.t list; [@default []]
     permission: Permission.t;
+    sources: Source_short_names.t;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 

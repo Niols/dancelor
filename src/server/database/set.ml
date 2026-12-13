@@ -8,11 +8,17 @@ open Form_to_sql
 
 module Set_sql = Set_sql.Sqlgg(Sqlgg_postgresql)
 
+let book_source_names_for db set_ids =
+  Utils.fold_to_get_list (Set_sql.Fold.book_source_names_for db ~set_ids) (fun k ~set_id -> book_sql_to_name ~k: (k set_id))
+
+let book_source_short_names_for db set_ids =
+  Utils.fold_to_get_list (Set_sql.Fold.book_source_short_names_for db ~set_ids) (fun k ~set_id -> book_sql_to_short_name ~k: (k set_id))
+
 let get_tune_composers_for db set_ids =
   Utils.fold_to_get_list (Set_sql.Fold.get_tune_composers_for db ~set_ids) (fun k ~tune_id -> person_sql_to_name ~k: (k tune_id))
 
 let get_version_book_sources_for db set_ids =
-  Utils.fold_to_get_list (Set_sql.Fold.get_version_book_sources_for db ~set_ids) (fun k ~version_id -> book_sql_to_short_name ~k: (k version_id))
+  Utils.fold_to_get_list (Set_sql.Fold.get_version_book_source_short_names_for db ~set_ids) (fun k ~version_id -> book_sql_to_short_name ~k: (k version_id))
 
 let get_version_arrangers_for db set_ids =
   Utils.fold_to_get_list (Set_sql.Fold.get_version_arrangers_for db ~set_ids) (fun k ~version_id -> person_sql_to_name ~k: (k version_id))
@@ -77,6 +83,7 @@ let get_content_for db set_ids =
 
 let get_row_for ~actor_id ids : (Set_id.t -> Set_row.t option) Lwt.t =
   Connection.with_ @@ fun db ->
+  let%lwt book_sources_for = book_source_short_names_for db (`One_of ids) in
   let%lwt tunes_for = get_tunes_for db (`One_of ids) in
   let%lwt conceptors_for = get_conceptors_for db (`One_of ids) in
   Utils.fold_to_get_single
@@ -85,6 +92,7 @@ let get_row_for ~actor_id ids : (Set_id.t -> Set_row.t option) Lwt.t =
       let id = Id.unsafe_coerce id in
       set_sql_to_row
         ~id
+        ~book_sources: (book_sources_for id)
         ~tunes: (tunes_for id)
         ~conceptors: (conceptors_for id)
         ~k: (k id)
@@ -92,6 +100,7 @@ let get_row_for ~actor_id ids : (Set_id.t -> Set_row.t option) Lwt.t =
 
 let get_view ~actor_id id : Set_view.t option Lwt.t =
   Connection.with_ @@ fun db ->
+  let%lwt book_sources = (fun f -> f id) <$> book_source_names_for db (`One_of [id]) in
   let%lwt conceptors = (fun f -> f id) <$> get_conceptors_for db (`One_of [id]) in
   let%lwt content = (fun f -> f id) <$> get_content_for db (`One_of [id]) in
   Set_sql.Single.get_view
@@ -103,6 +112,7 @@ let get_view ~actor_id id : Set_view.t option Lwt.t =
         ~id: (Id.unsafe_coerce id)
         ~conceptors
         ~content
+        ~book_sources
         ~k: Fun.id
     )
 
@@ -119,6 +129,7 @@ let get_form ~actor_id id : Set_form.t option Lwt.t =
 let search ~actor_id query : (Set_row.t * float) list Lwt.t =
   let {Query.common = {terms}; specific = {Set_query.conceptor; contains_version; contains_tune}} = query in
   Connection.with_ @@ fun db ->
+  let%lwt book_sources_for = book_source_short_names_for db `All in
   let%lwt tunes_for = get_tunes_for db `All in
   let%lwt conceptors_for = get_conceptors_for db `All in
   Set_sql.List.search
@@ -132,6 +143,7 @@ let search ~actor_id query : (Set_row.t * float) list Lwt.t =
       let id = Id.unsafe_coerce id in
       set_sql_to_row
         ~id
+        ~book_sources: (book_sources_for id)
         ~tunes: (tunes_for id)
         ~conceptors: (conceptors_for id)
         ~k: (Pair.snoc score)

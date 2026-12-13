@@ -8,6 +8,12 @@ open Form_to_sql
 
 module Dance_sql = Dance_sql.Sqlgg(Sqlgg_postgresql)
 
+let book_source_names_for db dance_ids =
+  Utils.fold_to_get_list (Dance_sql.Fold.book_source_names_for db ~dance_ids) (fun k ~dance_id -> book_sql_to_name ~k: (k dance_id))
+
+let book_source_short_names_for db dance_ids =
+  Utils.fold_to_get_list (Dance_sql.Fold.book_source_short_names_for db ~dance_ids) (fun k ~dance_id -> book_sql_to_short_name ~k: (k dance_id))
+
 let get_extra_names_for db dance_ids =
   Utils.fold_to_get_list (Dance_sql.Fold.get_extra_names_for db ~dance_ids) (fun k ~dance_id ~extra_name -> k dance_id extra_name)
 
@@ -20,15 +26,23 @@ let get_tunes_for db dance_ids =
 
 let get_row_for ids : (Dance_id.t -> Dance_row.t option) Lwt.t =
   Connection.with_ @@ fun db ->
+  let%lwt book_sources_for = book_source_short_names_for db (`One_of ids) in
   let%lwt devisers_for = get_devisers_for db (`One_of ids) in
-  Utils.fold_to_get_single (Dance_sql.Fold.get_rows db ~ids: (`One_of ids)) (fun k ~id -> dance_sql_to_row ~id ~devisers: (devisers_for id) ~k: (k id))
+  Utils.fold_to_get_single (Dance_sql.Fold.get_rows db ~ids: (`One_of ids)) (fun k ~id ->
+    dance_sql_to_row
+      ~id
+      ~book_sources: (book_sources_for id)
+      ~devisers: (devisers_for id)
+      ~k: (k id)
+  )
 
 let get_view id : Dance_view.t option Lwt.t =
   Connection.with_ @@ fun db ->
+  let%lwt book_sources = (fun f -> f id) <$> book_source_names_for db (`One_of [id]) in
   let%lwt extra_names = (fun f -> f id) <$> get_extra_names_for db (`One_of [id]) in
   let%lwt devisers = (fun f -> f id) <$> get_devisers_for db (`One_of [id]) in
   let%lwt tunes = (fun f -> f id) <$> get_tunes_for db (`One_of [id]) in
-  Dance_sql.Single.get_view db ~id (dance_sql_to_view ~extra_names ~devisers ~tunes ~k: Fun.id)
+  Dance_sql.Single.get_view db ~id (dance_sql_to_view ~extra_names ~devisers ~tunes ~book_sources ~k: Fun.id)
 
 let get_form id : Dance_form.t option Lwt.t =
   Connection.with_ @@ fun db ->
@@ -40,12 +54,19 @@ let get_form id : Dance_form.t option Lwt.t =
 let search query : (Dance_row.t * float) list Lwt.t =
   let {Query.common = {terms}; specific = {Dance_query.deviser}} = query in
   Connection.with_ @@ fun db ->
+  let%lwt book_sources_for = book_source_short_names_for db `All in
   let%lwt devisers_for = get_devisers_for db `All in
   Dance_sql.List.search
     db
     ~terms
     ~deviser: (Utils.option_to_sql deviser)
-    (fun ~score ~id -> dance_sql_to_row ~id ~devisers: (devisers_for id) ~k: (Pair.snoc score))
+    (fun ~score ~id ->
+      dance_sql_to_row
+        ~id
+        ~book_sources: (book_sources_for id)
+        ~devisers: (devisers_for id)
+        ~k: (Pair.snoc score)
+    )
 
 let update_other_tables db ~dance_id ~extra_names ~devisers ~tunes =
   ignore <$> Dance_sql.delete_all_extra_names db ~dance_id;%lwt

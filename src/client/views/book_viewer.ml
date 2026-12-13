@@ -238,7 +238,7 @@ let body_versions = function
     let%lwt version = Api.call_exn (Version Get_view) version.Version_row.id in
     lwt @@ Version_viewer.body (`Version version.id) version.tune (Some version)
   | versions ->
-    lwt @@ Set_viewer.body_gen versions None
+    lwt @@ Set_viewer.body_gen versions {books = []} None
 
 let body_set (set : Set_row.t) =
   let%lwt set = Api.call_exn (Set Get_view) set.id in
