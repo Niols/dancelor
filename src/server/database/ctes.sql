@@ -95,11 +95,10 @@ SELECT
 FROM "sources";
 
 -- @book_names | include: reuse
-SELECT "id", "name"
-FROM "books";
-
--- @book_short_names | include: reuse
-SELECT "id", "name", "short_name"
+SELECT
+    "id",
+    "name",
+    "short_name"
 FROM "books";
 
 -- @dance_rows | include: reuse

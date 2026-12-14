@@ -42,7 +42,7 @@ module Dance_row = struct
     kind: Kind_dance.t;
     devisers: Person_name.t list; [@default []]
     disambiguation: string option; [@default None]
-    sources: Source_short_names.t;
+    sources: Source_names.t;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
@@ -71,7 +71,7 @@ module Version_row = struct
   type t = {
     id: Version_id.t;
     tune: Tune_row.t;
-    sources: Source_short_names.t;
+    sources: Source_names.t;
     disambiguation: string option; [@default None]
     arrangers: Person_name.t list; [@default []]
     content: content;
@@ -89,7 +89,7 @@ module Set_row = struct
     conceptors: Person_name.t list; [@default []]
     tunes: Version_name.t list; [@default []]
     permission: Permission.t;
-    sources: Source_short_names.t;
+    sources: Source_names.t;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
@@ -100,14 +100,15 @@ module Book_row = struct
   type t = {
     id: Book_id.t;
     name: string;
+    short_name: string option; [@default None]
     date: Partial_date.t option; [@default None]
     authors: Person_name.t list; [@default []]
     permission: Permission.t;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
-  let to_name : t -> Book_name.t = fun {id; name; _} ->
-    {id; name}
+  let to_name : t -> Book_name.t = fun {id; name; short_name; _} ->
+    {id; name; short_name}
 end
 
 module Resource_row = struct

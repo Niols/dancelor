@@ -56,7 +56,7 @@ end
 module Tune_view = struct
   type version_row_without_tune = {
     id: Version_id.t;
-    sources: Source_short_names.t;
+    sources: Source_names.t;
     disambiguation: string option; [@default None]
     arrangers: Person_name.t list; [@default []]
     content: Version_row.content;
@@ -173,11 +173,8 @@ module Book_view = struct
   }
   [@@deriving yojson, fields]
 
-  let to_name : t -> Book_name.t = fun {id; name; _} ->
-    {id; name}
-
-  let to_short_name : t -> Book_short_name.t = fun {id; name; short_name; _} ->
-    {id; short_name = Option.value short_name ~default: name}
+  let to_name : t -> Book_name.t = fun {id; name; short_name; _} ->
+    {id; name; short_name}
 end
 
 module User_view = struct

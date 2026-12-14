@@ -260,15 +260,6 @@ WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
 -- @get_book_sources_for
 WITH
     "version_book_sources" AS &version_book_sources,
-    "books" AS &book_short_names
-SELECT "version_id", "books".*
-FROM "version_book_sources"
-JOIN "books" ON "version_book_sources"."book_id" = "books"."id"
-WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
-
--- @get_version_book_sources_for
-WITH
-    "version_book_sources" AS &version_book_sources,
     "books" AS &book_names
 SELECT "version_id", "books".*
 FROM "version_book_sources"
@@ -321,7 +312,7 @@ WHERE @version_ids { One_of { "this_version_id" IN @version_ids } | All { TRUE }
 WITH
     "other_versions" AS &other_versions,
     "version_book_sources" AS &version_book_sources,
-    "books" AS &book_short_names
+    "books" AS &book_names
 SELECT DISTINCT
     "version_id",
     "books".*
@@ -346,7 +337,7 @@ WHERE @version_ids { One_of { "this_version_id" IN @version_ids } | All { TRUE }
 WITH
     "tunes" AS &tune_ids_for_versions,
     "book_sources" AS &dance_book_sources,
-    "books" AS &book_short_names
+    "books" AS &book_names
 SELECT DISTINCT
     "dance_id",
     "books".*

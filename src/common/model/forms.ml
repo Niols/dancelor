@@ -167,8 +167,8 @@ module Book_form = struct
   }
   [@@deriving eq, yojson]
 
-  let to_name id {name; _} : Book_name.t =
-    {id; name = NEString.to_string name}
+  let to_name id {name; short_name; _} : Book_name.t =
+    {id; name = NEString.to_string name; short_name = Option.map NEString.to_string short_name}
 end
 
 module Permissions_form = struct

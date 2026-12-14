@@ -14,7 +14,7 @@ let get_extra_names_for db tune_ids =
 let book_sources_for_dances_of db tune_ids =
   Utils.fold_to_get_list
     (Tune_sql.Fold.book_sources_for_dances_of db ~tune_ids)
-    (fun k ~dance_id -> book_sql_to_short_name ~k: (k dance_id))
+    (fun k ~dance_id -> book_sql_to_name ~k: (k dance_id))
 
 let devisers_for_dances_of db tune_ids =
   Utils.fold_to_get_list
@@ -35,7 +35,7 @@ let get_dances_for db tune_ids =
     )
 
 let get_versions_for db tune_ids =
-  let%lwt book_sources_for = Utils.fold_to_get_list (Tune_sql.Fold.get_book_sources_for_versions_of db ~tune_ids) (fun k ~version_id -> book_sql_to_short_name ~k: (k version_id)) in
+  let%lwt book_sources_for = Utils.fold_to_get_list (Tune_sql.Fold.get_book_sources_for_versions_of db ~tune_ids) (fun k ~version_id -> book_sql_to_name ~k: (k version_id)) in
   let%lwt arrangers_for = Utils.fold_to_get_list (Tune_sql.Fold.get_arrangers_for_versions_of db ~tune_ids) (fun k ~version_id -> person_sql_to_name ~k: (k version_id)) in
   Utils.fold_to_get_list
     (Tune_sql.Fold.get_versions_for db ~tune_ids)
