@@ -111,6 +111,7 @@ let book_sql_to_row
     ~actor_group_name
     ~actor_is_omniscient_administrator
     ~name
+    ~short_name
     ~date
     ~authors
     ~(k : Book_row.t -> 'w)
@@ -119,6 +120,7 @@ let book_sql_to_row
   k {
     id;
     name;
+    short_name;
     date = Option.map (Option.get % Partial_date.from_string) date;
     authors;
     permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;

@@ -229,7 +229,7 @@ WHERE @tune_ids { One_of { "tune_id" IN @tune_ids } | All { TRUE } };
 -- @get_book_sources_for_versions_of
 WITH
     "version_book_sources" AS &version_book_sources,
-    "books" AS &book_short_names
+    "books" AS &book_names
 SELECT "version_id", "books".*
 FROM "version_book_sources"
 JOIN "versions" ON "version_book_sources"."version_id" = "versions"."id"
@@ -254,7 +254,7 @@ WHERE "dance_id" = @dance_id;
 -- @book_sources_for_dances_of
 WITH
     "book_sources" AS &dance_book_sources,
-    "books" AS &book_short_names,
+    "books" AS &book_names,
     "dances" AS &get_dance_ids_for_tunes
 SELECT
     "dance_id",

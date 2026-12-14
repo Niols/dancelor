@@ -23,15 +23,16 @@ let several' f versions =
   |> List.flatten
   |> span
 
-let book_short_name ?(link = true) ?in_search (book : Book_short_name.t) =
+let book_short_name ?(link = true) ?in_search (book : Book_name.t) =
+  let short_name = Option.value book.short_name ~default: book.name in
   if link then
     a
       ~a: [R.a_href @@ S.map (fun in_search -> Endpoints.Page.href_book ?in_search book.id) (switch_signal_option in_search)]
-      [txt book.short_name]
+      [txt short_name]
   else
-    txt book.short_name
+    txt short_name
 
-let disambiguation_and_sources ?links (disambiguation : string option) (sources : Source_short_names.t) =
+let disambiguation_and_sources ?links (disambiguation : string option) (sources : Source_names.t) =
   let sources_block =
     match (* sources.sources, *) sources.books with
     | [] -> []
