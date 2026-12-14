@@ -77,6 +77,9 @@ module Tune_view = struct
   }
   [@@deriving yojson, fields]
 
+  let to_name : t -> Tune_name.t = fun {id; name; _} ->
+    {id; name}
+
   let to_row : t -> Tune_row.t = fun {id; name; kind; composers; _} ->
     {id; name; kind; composers = List.map Person_name_with_details.to_name composers}
 
@@ -177,6 +180,19 @@ module Book_view = struct
     {id; name; short_name}
 end
 
+module Collection_view = struct
+  type t = {
+    id: Collection_id.t;
+    name: string;
+    short_name: string option; [@default None]
+    permission: Permission.t;
+  }
+  [@@deriving yojson, fields]
+
+  let to_name : t -> Collection_name.t = fun {id; name; short_name; _} ->
+    {id; name; short_name}
+end
+
 module User_view = struct
   type t = {
     id: User_id.t;
@@ -186,6 +202,9 @@ module User_view = struct
     groups: Group_row.t list; [@default []]
   }
   [@@deriving eq, yojson, fields]
+
+  let to_name : t -> User_name.t = fun {id; username; _} ->
+    {id; username = Username.to_string username}
 end
 
 module Group_view = struct
@@ -196,4 +215,7 @@ module Group_view = struct
     description: string option; [@default None]
   }
   [@@deriving eq, yojson, fields]
+
+  let to_name : t -> Group_name.t = fun {id; name; _} ->
+    {id; name}
 end

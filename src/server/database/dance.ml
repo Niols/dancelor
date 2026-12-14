@@ -55,7 +55,7 @@ let get_form ~actor_id: _ id : Dance_form.t option Lwt.t =
   Dance_sql.Single.get_form db ~id (dance_sql_to_form ~extra_names ~devisers ~tunes ~k: With_id.form)
 
 let search ~actor_id query : (Dance_row.t * float) list Lwt.t =
-  let {Query.common = {terms}; specific = {Dance_query.deviser}} = query in
+  let {Query.common = {terms; collection}; specific = {Dance_query.deviser}} = query in
   Connection.with_ @@ fun db ->
   let%lwt book_sources_for = book_source_names_for ~actor_id db `All in
   let%lwt devisers_for = get_devisers_for db `All in
@@ -63,6 +63,7 @@ let search ~actor_id query : (Dance_row.t * float) list Lwt.t =
     db
     ~terms
     ~deviser: (Utils.option_to_sql deviser)
+    ~collection: (Utils.option_to_sql collection)
     (fun ~score ~id ->
       dance_sql_to_row
         ~id

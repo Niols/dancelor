@@ -20,11 +20,12 @@ let get_form ~actor_id: _ id : Person_form.t option Lwt.t =
   Person_sql.Single.get_form db ~id (person_sql_to_form ~k: With_id.form)
 
 let search ~actor_id: _ query : (Person_row.t * float) list Lwt.t =
-  let {Query.common = {terms}; specific = ()} = query in
+  let {Query.common = {terms; collection}; specific = ()} = query in
   Connection.with_ @@ fun db ->
   Person_sql.List.search
     db
     ~terms
+    ~collection: (Utils.option_to_sql collection)
     (fun ~score -> person_sql_to_row ~k: (Pair.snoc score))
 
 let create db ~owner_id person =

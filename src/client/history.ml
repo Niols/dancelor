@@ -47,6 +47,7 @@ let get_resource_ids () : Resource_id.t list =
     | Version View -> (fun _ _ -> some % Resource_id.version)
     | Set View -> (fun _ -> some % Resource_id.set)
     | Book View -> (fun _ -> some % Resource_id.book)
+    | Collection View -> (fun _ -> some % Resource_id.collection)
     (* everything else we ignore *)
     | endpoint -> Endpoints.Page.consume endpoint ~return: None
   in
@@ -80,3 +81,9 @@ let get_books () : Book_row.t list Lwt.t =
   Logger.bracket_lwt (module Log) "getting books" @@ fun () ->
   let book_ids = List.filter_map (function `Book book -> Some book | _ -> None) (get_resource_ids ()) in
   Api.call_exn (Book Get_rows) book_ids
+
+(** Returns all the collections whose page is present in the history. *)
+let get_collections () : Collection_row.t list Lwt.t =
+  Logger.bracket_lwt (module Log) "getting collections" @@ fun () ->
+  let collection_ids = List.filter_map (function `Collection collection -> Some collection | _ -> None) (get_resource_ids ()) in
+  Api.call_exn (Collection Get_rows) collection_ids

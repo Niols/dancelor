@@ -80,12 +80,12 @@ let sql_to_permission
 
 let set_sql_to_row
     ~id
-    ~book_sources
     ~entity_is_public
     ~actor_role
     ~actor_group_id
     ~actor_group_name
     ~actor_is_omniscient_administrator
+    ~book_sources
     ~name
     ~kind
     ~conceptors
@@ -123,6 +123,25 @@ let book_sql_to_row
     short_name;
     date = Option.map (Option.get % Partial_date.from_string) date;
     authors;
+    permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
+  }
+
+let collection_sql_to_row
+    ~id
+    ~entity_is_public
+    ~actor_role
+    ~actor_group_id
+    ~actor_group_name
+    ~actor_is_omniscient_administrator
+    ~name
+    ~short_name
+    ~(k : Collection_row.t -> 'w)
+    : 'w
+  =
+  k {
+    id;
+    name;
+    short_name;
     permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
   }
 

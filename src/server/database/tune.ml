@@ -88,12 +88,13 @@ let get_form ~actor_id id : Tune_form.t option Lwt.t =
   Tune_sql.Single.get_form db ~id (tune_sql_to_form ~extra_names ~dances ~composers ~k: With_id.form)
 
 let search ~actor_id: _ query : (Tune_row.t * float) list Lwt.t =
-  let {Query.common = {terms}; specific = {Tune_query.kind; composer}} = query in
+  let {Query.common = {terms; collection}; specific = {Tune_query.kind; composer}} = query in
   Connection.with_ @@ fun db ->
   let%lwt composers_for = get_composers_for db `All in
   Tune_sql.List.search
     db
     ~terms
+    ~collection: (Utils.option_to_sql collection)
     ~kind
     ~composer: (Utils.option_to_sql composer)
     (fun ~score ~id -> tune_sql_to_row ~id ~composers: (composers_for id) ~k: (Pair.snoc score))

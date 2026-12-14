@@ -115,6 +115,7 @@ FROM "dances"
 JOIN "dance_rows" ON "dances"."id" = "dance_rows"."id"
 WHERE
     (@terms = '' OR @terms <% "dances"."name" OR make_name_search(@terms) <% "name_search")
+    AND @collection { Some { EXISTS (SELECT 1 FROM "collection_items" WHERE "item_id" = "dances"."id" AND "collection_id" IN @collection) } | None { TRUE } }
     AND @deviser { Some { EXISTS (SELECT 1 FROM "dance_devisers" WHERE "dance_id" = "dances"."id" AND "deviser_id" IN @deviser) } | None { TRUE } }
 ORDER BY "score" DESC, "name_search" ASC, "name" ASC, "id" ASC;
 

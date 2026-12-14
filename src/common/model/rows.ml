@@ -111,6 +111,19 @@ module Book_row = struct
     {id; name; short_name}
 end
 
+module Collection_row = struct
+  type t = {
+    id: Collection_id.t;
+    name: string;
+    short_name: string option; [@default None]
+    permission: Permission.t;
+  }
+  [@@deriving eq, yojson, fields, show {with_path = false}]
+
+  let to_name : t -> Collection_name.t = fun {id; name; short_name; _} ->
+    {id; name; short_name}
+end
+
 module Resource_row = struct
   type t = [
     | `Person of Person_row.t
@@ -119,6 +132,7 @@ module Resource_row = struct
     | `Version of Version_row.t
     | `Set of Set_row.t
     | `Book of Book_row.t
+    | `Collection of Collection_row.t
   ]
   [@@deriving eq, yojson, variants, show {with_path = false}]
 
@@ -129,6 +143,7 @@ module Resource_row = struct
     | `Version v -> `Version v.id
     | `Set s -> `Set s.id
     | `Book b -> `Book b.id
+    | `Collection c -> `Collection c.id
 end
 
 module Principal_row = struct
@@ -155,6 +170,18 @@ module Entity_row = struct
     | `Version x -> Resource (`Version x)
     | `Set x -> Resource (`Set x)
     | `Book x -> Resource (`Book x)
+    | `Collection x -> Resource (`Collection x)
     | `User x -> Principal (`User x)
     | `Group x -> Principal (`Group x)
+
+  let to_id : t -> Entity_id.t = function
+    | `Person x -> `Person x.id
+    | `Dance x -> `Dance x.id
+    | `Tune x -> `Tune x.id
+    | `Version x -> `Version x.id
+    | `Set x -> `Set x.id
+    | `Book x -> `Book x.id
+    | `Collection x -> `Collection x.id
+    | `User x -> `User x.id
+    | `Group x -> `Group x.id
 end

@@ -318,24 +318,14 @@ let get_row_for ~actor_id ids : (Book_id.t -> Book_row.t option) Lwt.t =
   Connection.with_ @@ fun db ->
   let%lwt authors_for = get_authors_for db (`One_of ids) in
   Utils.fold_to_get_single
-    (Book_sql.Fold.get_rows db ~ids: (List.map Id.unsafe_coerce ids) ~actor_id)
-    (fun k ~id ->
-      let id = Id.unsafe_coerce id in
-      book_sql_to_row ~id ~authors: (authors_for id) ~k: (k id)
-    )
+    (Book_sql.Fold.get_rows db ~ids ~actor_id)
+    (fun k ~id -> book_sql_to_row ~id ~authors: (authors_for id) ~k: (k id))
 
 let get_view ~actor_id id : Book_view.t option Lwt.t =
   Connection.with_ @@ fun db ->
   let%lwt authors = (fun f -> f id) <$> get_authors_for db (`One_of [id]) in
   let%lwt contents = (fun f -> f id) <$> get_contents_for ~actor_id db (`One_of [id]) in
-  Book_sql.Single.get_view
-    db
-    ~actor_id
-    ~id: (Id.unsafe_coerce id)
-    (fun ~id ->
-      let id = Id.unsafe_coerce id in
-      book_sql_to_view ~id ~authors ~contents ~k: Fun.id
-    )
+  Book_sql.Single.get_view db ~actor_id ~id (book_sql_to_view ~authors ~contents ~k: Fun.id)
 
 let get_form ~actor_id id : Book_form.t option Lwt.t =
   Connection.with_ @@ fun db ->
@@ -348,24 +338,25 @@ let get_form ~actor_id id : Book_form.t option Lwt.t =
     (book_sql_to_form ~authors ~contents ~k: With_id.form)
 
 let search ~actor_id query : (Book_row.t * float) list Lwt.t =
-  let {Query.common = {terms}; specific = {Book_query.author; contains_version; contains_tune; contains_set}} = query in
+  let {
+    Query.common = {terms; collection};
+    specific = {Book_query.author; contains_version; contains_tune; contains_set}
+  }
+    =
+    query
+  in
   Connection.with_ @@ fun db ->
   let%lwt authors_for = get_authors_for db `All in
   Book_sql.List.search
     db
     ~actor_id
     ~terms
+    ~collection: (Utils.option_to_sql collection)
     ~author: (Utils.option_to_sql author)
     ~contains_version: (Utils.option_to_sql contains_version)
     ~contains_tune: (Utils.option_to_sql contains_tune)
     ~contains_set: (Utils.option_to_sql contains_set)
-    (fun ~score ~id ->
-      let id = Id.unsafe_coerce id in
-      book_sql_to_row
-        ~id
-        ~authors: (authors_for id)
-        ~k: (Pair.snoc score)
-    )
+    (fun ~score ~id -> book_sql_to_row ~id ~authors: (authors_for id) ~k: (Pair.snoc score))
 
 let update_other_tables db ~book_id ~authors ~contents =
   ignore <$> Book_sql.delete_all_authors db ~book_id;%lwt

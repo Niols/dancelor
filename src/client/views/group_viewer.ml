@@ -10,6 +10,13 @@ let view id =
     ~title: (lwt group.name)
     ~actions: [
       (
+        Add_to.button_to_collection
+          ~source_type: "group"
+          ~source_id: Group_name.id
+          ~source_format: Formatters.Group.name
+          (Group_view.to_name group)
+      );
+      (
         match%lwt Main_page.can_update_public () with
         | None -> lwt_nil
         | Some _ ->

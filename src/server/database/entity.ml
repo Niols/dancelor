@@ -14,7 +14,7 @@ type visibility_or_public = [visibility | `Public]
 
 let classify_type : Entity_type.t -> [`Public | `Private] = function
   | `Dance | `Person | `Tune | `User | `Version | `Group -> `Public
-  | `Set | `Book -> `Private
+  | `Set | `Book | `Collection -> `Private
 
 (** Handles only the insertion into the ["entities"] table. In particular, this
     function does not handle the ["entity_actors"] table; see

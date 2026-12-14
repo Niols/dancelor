@@ -61,6 +61,15 @@ module Book_name = struct
   [@@deriving eq, yojson, fields, show {with_path = false}]
 end
 
+module Collection_name = struct
+  type t = {
+    id: Collection_id.t;
+    name: string;
+    short_name: string option; [@default None]
+  }
+  [@@deriving eq, yojson, fields, show {with_path = false}]
+end
+
 module User_name = struct
   type t = {
     id: User_id.t;

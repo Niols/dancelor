@@ -224,7 +224,7 @@ let get_content ~actor_id: _ id : Version_content.t option Lwt.t =
   )
 
 let search ~actor_id query : (Version_row.t * float) list Lwt.t =
-  let {Query.common = {terms}; specific = {Version_query.tune; key}} = query in
+  let {Query.common = {terms; collection}; specific = {Version_query.tune; key}} = query in
   Connection.with_ @@ fun db ->
   let%lwt tune_composers_for = get_tune_composers_for db `All in
   let%lwt book_sources_for = get_book_sources_for db ~actor_id `All in
@@ -232,6 +232,7 @@ let search ~actor_id query : (Version_row.t * float) list Lwt.t =
   Version_sql.List.search
     db
     ~terms
+    ~collection: (Utils.option_to_sql collection)
     ~key: (Option.map (List.map Music.Key.to_string) key)
     ~tune_kind: tune.kind
     ~tune_composer: (Utils.option_to_sql tune.composer)

@@ -203,16 +203,6 @@ INSERT INTO "book_content_page_versions" (
     @version_parameter_display_composer
 );
 
--- @book_rows | include: reuse
-WITH "entities" AS &viewable_entities
-SELECT
-    "entities".*,
-    "name",
-    "short_name",
-    "date"
-FROM "books"
-JOIN "entities" USING ("id");
-
 -- @get_rows
 WITH "books" AS &book_rows
 SELECT *
@@ -220,9 +210,9 @@ FROM "books"
 WHERE "id" IN @ids;
 
 -- @get_view
-WITH "entities" AS &viewable_entities
+WITH "book_ids" AS &book_ids
 SELECT
-    "entities".*,
+    "book_ids".*,
     "name",
     "short_name",
     "description",
@@ -231,8 +221,8 @@ SELECT
     "scddb_id",
     "is_source",
     "cover" IS NOT NULL AS "has_cover"
-FROM "books"
-JOIN "entities" USING ("id")
+FROM "book_ids"
+JOIN "books" USING ("id")
 WHERE "id" = @id
 LIMIT 1;
 
@@ -264,6 +254,7 @@ FROM "books"
 JOIN "book_rows" ON "books"."id" = "book_rows"."id"
 WHERE
     (@terms = '' OR @terms <% "books"."name" OR make_name_search(@terms) <% "name_search")
+    AND @collection { Some { EXISTS (SELECT 1 FROM "collection_items" WHERE "item_id" = "books"."id" AND "collection_id" IN @collection) } | None { TRUE } }
     AND @author { Some { EXISTS (SELECT 1 FROM "book_authors" WHERE "book_id" = "books"."id" AND "author_id" IN @author) } | None { TRUE } }
     AND @contains_version { Some {
 	    EXISTS (SELECT 1 FROM "book_content_pages" JOIN "set_content_items" USING ("set_id") WHERE "book_content_pages"."book_id" = "books"."id" AND "set_content_items"."version_id" IN @contains_version )

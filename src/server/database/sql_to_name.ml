@@ -6,6 +6,9 @@ let person_sql_to_name ~id ~name ~(k : Person_name.t -> 'w) : 'w =
 let person_sql_to_name_with_details ~id ~name ~details ~(k : Person_name_with_details.t -> 'w) : 'w =
   k {id; name; details}
 
+let tune_sql_to_name ~id ~name ~(k : Tune_name.t -> 'w) : 'w =
+  k {id; name}
+
 let version_sql_to_name ~id ~name ~(k : Version_name.t -> 'w) : 'w =
   k {id; name}
 

@@ -311,6 +311,7 @@ let nav_item_explore =
                 (Icon.Version, "version", "Versions");
                 (Icon.Set, "set", "Sets");
                 (Icon.Book, "book", "Books");
+                (Icon.Collection, "collection", "Collections");
               ]
         );
     ]
@@ -342,6 +343,7 @@ let nav_item_create env =
                   (Icon.Version, href (Version Add) None, "Version");
                   (Icon.Set, href (Set Add), "Set");
                   (Icon.Book, href (Book Add), "Book");
+                  (Icon.Collection, href (Collection Add), "Collection");
                 ]
             );
         ]

@@ -28,11 +28,12 @@ let get_form id : Group_form.t option Lwt.t =
   Group_sql.Single.get_form db ~id (group_sql_to_form ~id ~members ~k: With_id.form)
 
 let search query : (Group_row.t * float) list Lwt.t =
-  let {Query.common = {terms}; specific = ()} = query in
+  let {Query.common = {terms; collection}; specific = ()} = query in
   Connection.with_ @@ fun db ->
   Group_sql.List.search
     db
     ~terms
+    ~collection: (Utils.option_to_sql collection)
     (fun ~score -> group_sql_to_row ~k: (Pair.snoc score))
 
 let update_other_tables db ~group_id ~members =

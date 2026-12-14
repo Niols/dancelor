@@ -47,7 +47,8 @@ let add_to_set_dialog =
     ~target_search: (fun slice query -> Api.set_search slice query)
     ~target_history: History.get_sets
     ~target_add_source_to_content: (fun (set : Set_row.t) (version : Version_name.t) ->
-      Api.call_exn (Set Add_version_to_contents) set.id version.id
+      let%lwt () = Api.call_exn (Set Add_version_to_contents) set.id version.id in
+      lwt Add_to.Added_to_target
     )
 
 let madge_call_tune_or_version ~preloaded_api_payload tune_or_version_id f =
@@ -98,20 +99,40 @@ let actions (tune : Tune_view.t) (version : Version_view.t option) = [
           ()
   );
   (
+    let%lwt add_tune_to_collection_button =
+      Add_to.button_to_collection
+        ~source_type: "tune"
+        ~show_source_type: true
+        ~source_id: Tune_name.id
+        ~source_format: Formatters.Tune.name
+        (Tune_view.to_name tune)
+    in
     match version with
-    | None -> lwt_nil
+    | None -> lwt add_tune_to_collection_button
     | Some version ->
-      Lwt.l2
-        (@)
-        (Add_to.button ~target_type: "set" (fun _user -> add_to_set_dialog @@ Version_view.to_name version))
-        (
-          Add_to.button_to_book
-            ~source_type: "version"
-            ~source_id: Version_name.id
-            ~source_format: (txt % Version_name.name)
-            Endpoints.Book.Add_version_to_contents
-            (Version_view.to_name version)
-        )
+      let%lwt add_to_set_button =
+        Add_to.button
+          ~target_type: "set"
+          ~source_type: `Do_not_show
+          (fun _user -> add_to_set_dialog @@ Version_view.to_name version)
+      in
+      let%lwt add_to_book_button =
+        Add_to.button_to_book
+          ~source_type: "version"
+          ~source_id: Version_name.id
+          ~source_format: (txt % Version_name.name)
+          Endpoints.Book.Add_version_to_contents
+          (Version_view.to_name version)
+      in
+      let%lwt add_to_collection_button =
+        Add_to.button_to_collection
+          ~source_type: "version"
+          ~show_source_type: true
+          ~source_id: Version_name.id
+          ~source_format: Formatters.Version.name
+          (Version_view.to_name version)
+      in
+      lwt (add_to_set_button @ add_to_book_button @ add_tune_to_collection_button @ add_to_collection_button)
   );
   (
     Option.fold

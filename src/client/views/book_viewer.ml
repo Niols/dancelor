@@ -126,6 +126,13 @@ let view in_search id =
           ();
       ];
       (
+        Add_to.button_to_collection
+          ~source_type: "book"
+          ~source_id: Book_name.id
+          ~source_format: Formatters.Book.name
+          (Book_view.to_name book)
+      );
+      (
         lwt @@
           match Permission.edit_reason book.permission with
           | None -> []

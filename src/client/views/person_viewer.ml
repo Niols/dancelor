@@ -12,6 +12,13 @@ let view in_search id =
     ~share: (Sharing_dialog.copy_link_button @@ `Person id)
     ~actions: [
       (
+        Add_to.button_to_collection
+          ~source_type: "person"
+          ~source_id: Person_name.id
+          ~source_format: Formatters.Person.name
+          (Person_view.to_name person)
+      );
+      (
         match%lwt Main_page.can_update_public () with
         | None -> lwt_nil
         | Some _ ->
