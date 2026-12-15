@@ -167,14 +167,3 @@ SELECT
 FROM "dance_book_sources"
 JOIN "books" ON "dance_book_sources"."book_id" = "books"."id"
 WHERE @dance_ids { One_of { "dance_id" IN @dance_ids } | All { TRUE } };
-
--- @book_source_short_names_for
-WITH
-    "dance_book_sources" AS &dance_book_sources,
-    "books" AS &book_short_names
-SELECT
-    "dance_id",
-    "books".*
-FROM "dance_book_sources"
-JOIN "books" ON "dance_book_sources"."book_id" = "books"."id"
-WHERE @dance_ids { One_of { "dance_id" IN @dance_ids } | All { TRUE } };

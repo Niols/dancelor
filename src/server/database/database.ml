@@ -8,6 +8,7 @@ module User = User
 module Group = Group
 module Version = Version
 module Utils = Utils
+module Collection = Collection
 
 type t = Connection.t
 let with_ = Connection.with_

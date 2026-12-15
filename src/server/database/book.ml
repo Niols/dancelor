@@ -9,7 +9,7 @@ open Form_to_sql
 module Book_sql = Book_sql.Sqlgg(Sqlgg_postgresql)
 
 let get_version_book_sources_for db book_ids =
-  Utils.fold_to_get_list (Book_sql.Fold.get_version_book_source_short_names_for db ~book_ids) (fun k ~version_id -> book_sql_to_short_name ~k: (k version_id))
+  Utils.fold_to_get_list (Book_sql.Fold.get_version_book_sources_for db ~book_ids) (fun k ~version_id -> book_sql_to_name ~k: (k version_id))
 
 let get_version_arrangers_for db book_ids =
   Utils.fold_to_get_list (Book_sql.Fold.get_version_arrangers_for db ~book_ids) (fun k ~version_id -> person_sql_to_name ~k: (k version_id))
@@ -23,12 +23,12 @@ let get_authors_for db book_ids =
 let book_sources_for_sets_of db book_ids =
   Utils.fold_to_get_list
     (Book_sql.Fold.book_sources_for_sets_of db ~book_ids)
-    (fun k ~set_id -> book_sql_to_short_name ~k: (k set_id))
+    (fun k ~set_id -> book_sql_to_name ~k: (k set_id))
 
 let book_sources_for_dances_of db book_ids =
   Utils.fold_to_get_list
     (Book_sql.Fold.book_sources_for_dances_of db ~book_ids)
-    (fun k ~dance_id -> book_sql_to_short_name ~k: (k dance_id))
+    (fun k ~dance_id -> book_sql_to_name ~k: (k dance_id))
 
 let get_dance_devisers_for db book_ids =
   Utils.fold_to_get_list (Book_sql.Fold.get_dance_devisers_for db ~book_ids) (fun k ~dance_id -> person_sql_to_name ~k: (k dance_id))

@@ -8,23 +8,24 @@ let resource_type env id =
   | _ -> Shared.reject_can_get ()
 
 let entity_rows env ids =
-  let (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, user_ids, group_ids) =
+  let (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, collection_ids, user_ids, group_ids) =
     List.fold_left
       (fun
-          (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, user_ids, group_ids)
+          (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, collection_ids, user_ids, group_ids)
           id
         ->
         match id with
-        | `Person id -> (id :: person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, user_ids, group_ids)
-        | `Dance id -> (person_ids, id :: dance_ids, tune_ids, version_ids, set_ids, book_ids, user_ids, group_ids)
-        | `Tune id -> (person_ids, dance_ids, id :: tune_ids, version_ids, set_ids, book_ids, user_ids, group_ids)
-        | `Version id -> (person_ids, dance_ids, tune_ids, id :: version_ids, set_ids, book_ids, user_ids, group_ids)
-        | `Set id -> (person_ids, dance_ids, tune_ids, version_ids, id :: set_ids, book_ids, user_ids, group_ids)
-        | `Book id -> (person_ids, dance_ids, tune_ids, version_ids, set_ids, id :: book_ids, user_ids, group_ids)
-        | `User id -> (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, id :: user_ids, group_ids)
-        | `Group id -> (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, user_ids, id :: group_ids)
+        | `Person id -> (id :: person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, collection_ids, user_ids, group_ids)
+        | `Dance id -> (person_ids, id :: dance_ids, tune_ids, version_ids, set_ids, book_ids, collection_ids, user_ids, group_ids)
+        | `Tune id -> (person_ids, dance_ids, id :: tune_ids, version_ids, set_ids, book_ids, collection_ids, user_ids, group_ids)
+        | `Version id -> (person_ids, dance_ids, tune_ids, id :: version_ids, set_ids, book_ids, collection_ids, user_ids, group_ids)
+        | `Set id -> (person_ids, dance_ids, tune_ids, version_ids, id :: set_ids, book_ids, collection_ids, user_ids, group_ids)
+        | `Book id -> (person_ids, dance_ids, tune_ids, version_ids, set_ids, id :: book_ids, collection_ids, user_ids, group_ids)
+        | `Collection id -> (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, id :: collection_ids, user_ids, group_ids)
+        | `User id -> (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, collection_ids, id :: user_ids, group_ids)
+        | `Group id -> (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, collection_ids, user_ids, id :: group_ids)
       )
-      ([], [], [], [], [], [], [], [])
+      ([], [], [], [], [], [], [], [], [])
       ids
   in
   let%lwt row_for_person = Person.get_row_for env person_ids
@@ -33,6 +34,7 @@ let entity_rows env ids =
   and row_for_version = Version.get_row_for env version_ids
   and row_for_set = Set.get_row_for env set_ids
   and row_for_book = Book.get_row_for env book_ids
+  and row_for_collection = Collection.get_row_for env collection_ids
   and row_for_user = User.get_row_for env user_ids
   and row_for_group = Group.get_row_for env group_ids
   in
@@ -46,6 +48,7 @@ let entity_rows env ids =
         | `Version id -> Option.map Resource_row.version @@ row_for_version id
         | `Set id -> Option.map Resource_row.set @@ row_for_set id
         | `Book id -> Option.map Resource_row.book @@ row_for_book id
+        | `Collection id -> Option.map Resource_row.collection @@ row_for_collection id
         (* principals *)
         | `User id -> Option.map Principal_row.user @@ row_for_user id
         | `Group id -> Option.map Principal_row.group @@ row_for_group id
@@ -143,6 +146,9 @@ let search'_set env query =
 let search'_book env query =
   Search_result.map (Pair.map_fst Resource_row.book) <$> Book.search' env query
 
+let search'_collection env query =
+  Search_result.map (Pair.map_fst Resource_row.collection) <$> Collection.search' env query
+
 let search'_user env query =
   Search_result.map (Pair.map_fst Principal_row.user) <$> User.search' env query
 
@@ -167,6 +173,9 @@ module Generic_entity_search = struct
 
   let book env common =
     search'_book env {common; specific = Book_query.make_specific ()}
+
+  let collection env common =
+    search'_collection env {common; specific = Collection_query.make_specific ()}
 
   let user env common =
     search'_user env {common; specific = User_query.make_specific ()}
@@ -236,6 +245,7 @@ let search_resources' =
     | Some`Version specific -> search'_version env {common; specific}
     | Some`Set specific -> search'_set env {common; specific}
     | Some`Book specific -> search'_book env {common; specific}
+    | Some`Collection specific -> search'_collection env {common; specific}
 
 let search_resources env slice query =
   let%lwt {total; items} = search_resources' env query in

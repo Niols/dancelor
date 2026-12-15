@@ -47,6 +47,7 @@ let get_resource_ids () : Resource_id.t list =
     | Version View -> (fun _ _ -> some % Resource_id.version)
     | Set View -> (fun _ -> some % Resource_id.set)
     | Book View -> (fun _ -> some % Resource_id.book)
+    | Collection View -> (fun _ -> some % Resource_id.collection)
     (* everything else we ignore *)
     | endpoint -> Endpoints.Page.consume endpoint ~return: None
   in
