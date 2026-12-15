@@ -182,6 +182,7 @@ module Collection_view = struct
     id: Book_id.t;
     name: string;
     short_name: string option; [@default None]
+    items: Entity_row.t list; [@default []]
     permission: Permission.t;
   }
   [@@deriving yojson, fields]

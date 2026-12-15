@@ -209,6 +209,27 @@ let book_sql_to_view
     permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
   }
 
+let collection_sql_to_view
+    ~id
+    ~entity_is_public
+    ~actor_role
+    ~actor_group_id
+    ~actor_group_name
+    ~actor_is_omniscient_administrator
+    ~name
+    ~short_name
+    ~items
+    ~(k : Collection_view.t -> 'w)
+    : 'w
+  =
+  k {
+    id;
+    name;
+    short_name;
+    items;
+    permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
+  }
+
 let user_sql_to_view
     ~id
     ~username

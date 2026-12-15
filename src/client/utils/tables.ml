@@ -287,6 +287,7 @@ let entity_row ?classes ?onclick ?(prefix = []) ?(permission_suffix = true) ?(su
               | `Version _ -> None
               | `Set set -> Some set.Set_row.permission
               | `Book book -> Some book.Book_row.permission
+              | `Collection collection -> Some collection.Collection_row.permission
               | `User _ -> None
               | `Group _ -> None
             in

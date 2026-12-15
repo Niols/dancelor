@@ -110,6 +110,20 @@ let book_form_to_sql
     ~scddb_id: (Option.map Int64.of_int scddb_id)
     ~is_source
 
+let collection_form_to_sql
+    query
+    id
+    {
+      Collection_form.name;
+      short_name;
+      items = _;
+    }
+  =
+  query
+    ~id
+    ~name: (NEString.to_string name)
+    ~short_name: (Option.map NEString.to_string short_name)
+
 let group_form_to_sql
     query
     id

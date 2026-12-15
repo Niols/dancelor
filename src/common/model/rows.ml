@@ -173,4 +173,15 @@ module Entity_row = struct
     | `Collection x -> Resource (`Collection x)
     | `User x -> Principal (`User x)
     | `Group x -> Principal (`Group x)
+
+  let to_id : t -> Entity_id.t = function
+    | `Person x -> `Person x.id
+    | `Dance x -> `Dance x.id
+    | `Tune x -> `Tune x.id
+    | `Version x -> `Version x.id
+    | `Set x -> `Set x.id
+    | `Book x -> `Book x.id
+    | `Collection x -> `Collection x.id
+    | `User x -> `User x.id
+    | `Group x -> `Group x.id
 end

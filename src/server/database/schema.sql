@@ -2,7 +2,17 @@
 
 -- ---------- [ Entities ] ---------- --
 
-CREATE TYPE "type" AS ENUM ('Person', 'User', 'Dance', 'Tune', 'Version', 'Set', 'Book', 'Group');
+CREATE TYPE "type" AS ENUM (
+    'Person',
+    'Dance',
+    'Tune',
+    'Version',
+    'Set',
+    'Book',
+    'Collection',
+    'User',
+    'Group'
+);
 
 CREATE TABLE "entities" (
     -- [sqlgg] module=Sql_types.Untagged_id_conv
@@ -460,5 +470,5 @@ CREATE TABLE "collection_items" (
     CONSTRAINT "fk_collection_items_entity_id" FOREIGN KEY ("entity_id") REFERENCES "entities" ("id")
 );
 
-CREATE INDEX "idx_collection_items_version_id" ON "collection_items" ("collection_id");
-CREATE INDEX "idx_collection_items_version_id" ON "collection_items" ("entity_id");
+CREATE INDEX "idx_collection_items_collection_id" ON "collection_items" ("collection_id");
+CREATE INDEX "idx_collection_items_entity_id" ON "collection_items" ("entity_id");

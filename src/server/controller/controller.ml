@@ -21,6 +21,7 @@ let dispatch : type a r. Environment.t -> (a, r Lwt.t, r) Endpoints.Api.t -> a =
   | Dance endpoint -> Dance.dispatch env endpoint
   | Set endpoint -> Set.dispatch env endpoint
   | Tune endpoint -> Tune.dispatch env endpoint
+  | Collection endpoint -> Collection.dispatch env endpoint
   | User endpoint -> User.dispatch env endpoint
   | Group endpoint -> Group.dispatch env endpoint
   | Entity endpoint -> Entity.dispatch env endpoint
