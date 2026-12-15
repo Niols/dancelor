@@ -464,11 +464,11 @@ CREATE TABLE "collection_items" (
     -- [sqlgg] module=Sql_types.Collection_id_conv
     "collection_id" VARCHAR(14) NOT NULL,
     -- [sqlgg] module=Sql_types.Untagged_id_conv
-    "entity_id" VARCHAR(14) NOT NULL,
-    CONSTRAINT "uq_collection_items_collection_id_entity_id" UNIQUE ("collection_id", "entity_id"),
+    "item_id" VARCHAR(14) NOT NULL,
+    CONSTRAINT "uq_collection_items_collection_id_item_id" UNIQUE ("collection_id", "item_id"),
     CONSTRAINT "fk_collection_items_collection_id" FOREIGN KEY ("collection_id") REFERENCES "collections" ("id"),
-    CONSTRAINT "fk_collection_items_entity_id" FOREIGN KEY ("entity_id") REFERENCES "entities" ("id")
+    CONSTRAINT "fk_collection_items_item_id" FOREIGN KEY ("item_id") REFERENCES "entities" ("id")
 );
 
 CREATE INDEX "idx_collection_items_collection_id" ON "collection_items" ("collection_id");
-CREATE INDEX "idx_collection_items_entity_id" ON "collection_items" ("entity_id");
+CREATE INDEX "idx_collection_items_item_id" ON "collection_items" ("item_id");

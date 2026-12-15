@@ -203,16 +203,6 @@ INSERT INTO "book_content_page_versions" (
     @version_parameter_display_composer
 );
 
--- @book_rows | include: reuse
-WITH "entities" AS &viewable_entities
-SELECT
-    "entities".*,
-    "name",
-    "short_name",
-    "date"
-FROM "books"
-JOIN "entities" USING ("id");
-
 -- @get_rows
 WITH "books" AS &book_rows
 SELECT *

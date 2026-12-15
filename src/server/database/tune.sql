@@ -114,13 +114,6 @@ INSERT INTO "recommended_tunes" (
     @dance_id
 );
 
--- @tune_rows | include: reuse
-SELECT
-    "id",
-    "name",
-    "kind"
-FROM "tunes";
-
 -- @get_rows
 WITH "tunes" AS &tune_rows
 SELECT *

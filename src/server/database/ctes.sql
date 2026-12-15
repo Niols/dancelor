@@ -87,12 +87,34 @@ SELECT
     "name"
 FROM "persons";
 
--- @source_rows | include: reuse
+-- @dance_rows | include: reuse
 SELECT
     "id",
     "name",
-    "date"
-FROM "sources";
+    "kind",
+    "disambiguation"
+FROM "dances";
+
+-- @tune_rows | include: reuse
+SELECT
+    "id",
+    "name",
+    "kind"
+FROM "tunes";
+
+-- @version_rows | include: reuse
+SELECT
+    "id",
+    "tune_id",
+    "disambiguation",
+    "monolithic_bars",
+    "monolithic_or_default_structure"
+FROM "versions";
+
+-- @set_rows | include: reuse
+WITH "entities" AS &viewable_entities
+SELECT "entities".*, "name", "kind"
+FROM "sets" JOIN "entities" USING ("id");
 
 -- @book_names | include: reuse
 SELECT
@@ -101,13 +123,15 @@ SELECT
     "short_name"
 FROM "books";
 
--- @dance_rows | include: reuse
+-- @book_rows | include: reuse
+WITH "entities" AS &viewable_entities
 SELECT
-    "id",
+    "entities".*,
     "name",
-    "kind",
-    "disambiguation"
-FROM "dances";
+    "short_name",
+    "date"
+FROM "books"
+JOIN "entities" USING ("id");
 
 -- @user_rows | include: reuse
 SELECT
@@ -124,15 +148,6 @@ FROM "groups";
 SELECT DISTINCT "tune_id"
 FROM "recommended_tunes"
 WHERE @dance_ids { One_of { "dance_id" IN @dance_ids } | All { TRUE } };
-
--- @version_rows | include: reuse
-SELECT
-    "id",
-    "tune_id",
-    "disambiguation",
-    "monolithic_bars",
-    "monolithic_or_default_structure"
-FROM "versions";
 
 -- @version_names | include: reuse
 SELECT

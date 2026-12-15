@@ -104,11 +104,6 @@ INSERT INTO "set_content_items" (
     @version_parameter_display_composer
 );
 
--- @set_rows | include: reuse
-WITH "entities" AS &viewable_entities
-SELECT "entities".*, "name", "kind"
-FROM "sets" JOIN "entities" USING ("id");
-
 -- @get_rows
 WITH "sets" AS &set_rows
 SELECT *
