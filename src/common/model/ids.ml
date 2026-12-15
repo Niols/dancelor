@@ -20,6 +20,7 @@ module Tune_id = Make(Tune_tag)
 module Version_id = Make(Version_tag)
 module Set_id = Make(Set_tag)
 module Book_id = Make(Book_tag)
+module Collection_id = Make(Collection_tag)
 module User_id = Make(User_tag)
 module Group_id = Make(Group_tag)
 
@@ -31,6 +32,7 @@ module Resource_id = struct
     | `Version of Version_id.t
     | `Set of Set_id.t
     | `Book of Book_id.t
+    | `Collection of Collection_id.t
   ]
   [@@deriving eq, yojson, variants, show {with_path = false}]
 
@@ -42,6 +44,7 @@ module Resource_id = struct
     | `Version -> `Version (Id.unsafe_coerce id)
     | `Set -> `Set (Id.unsafe_coerce id)
     | `Book -> `Book (Id.unsafe_coerce id)
+    | `Collection -> `Collection (Id.unsafe_coerce id)
 end
 
 module Principal_id = struct
@@ -69,6 +72,7 @@ module Entity_id = struct
     | `Version x -> Id.unsafe_coerce x
     | `Set x -> Id.unsafe_coerce x
     | `Book x -> Id.unsafe_coerce x
+    | `Collection x -> Id.unsafe_coerce x
     | `User x -> Id.unsafe_coerce x
     | `Group x -> Id.unsafe_coerce x
 

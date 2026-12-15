@@ -177,6 +177,19 @@ module Book_view = struct
     {id; name; short_name}
 end
 
+module Collection_view = struct
+  type t = {
+    id: Book_id.t;
+    name: string;
+    short_name: string option; [@default None]
+    permission: Permission.t;
+  }
+  [@@deriving yojson, fields]
+
+  let to_name : t -> Book_name.t = fun {id; name; short_name; _} ->
+    {id; name; short_name}
+end
+
 module User_view = struct
   type t = {
     id: User_id.t;

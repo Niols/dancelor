@@ -25,6 +25,8 @@ let make_dance_specific_choices (_query : Dance_query.specific option) = (S.cons
 
 let make_set_specific_choices (_query : Set_query.specific option) = (S.const {Set_query.conceptor = None; contains_version = None; contains_tune = None}, [])
 
+let make_collection_specific_choices (_query : Collection_query.specific option) = (S.const (), [])
+
 let make_book_specific_choices (_query : Book_query.specific option) = (S.const {Book_query.author = None; contains_version = None; contains_tune = None; contains_set = None}, [])
 
 let make_tune_specific_choices (query : Tune_query.specific option) =
@@ -165,20 +167,22 @@ let make_common_choices (query : Query.common) = (S.const {Query.terms = query.t
 (* the dialog itself *)
 
 let open_ (query : Resource_query.t) =
-  let (type_, person_query, dance_query, tune_query, version_query, set_query, book_query) =
+  let (type_, person_query, dance_query, tune_query, version_query, set_query, book_query, collection_query) =
     match query.specific with
-    | None -> (None, None, None, None, None, None, None)
-    | Some`Person person_query -> (Some `Person, Some person_query, None, None, None, None, None)
-    | Some`Dance dance_query -> (Some `Dance, None, Some dance_query, None, None, None, None)
-    | Some`Tune tune_query -> (Some `Tune, None, None, Some tune_query, None, None, None)
-    | Some`Version version_query -> (Some `Version, None, None, Some version_query.tune, Some version_query, None, None)
-    | Some`Set set_query -> (Some `Set, None, None, None, None, Some set_query, None)
-    | Some`Book book_query -> (Some `Book, None, None, None, None, None, Some book_query)
+    | None -> (None, None, None, None, None, None, None, None)
+    | Some`Person person_query -> (Some `Person, Some person_query, None, None, None, None, None, None)
+    | Some`Dance dance_query -> (Some `Dance, None, Some dance_query, None, None, None, None, None)
+    | Some`Tune tune_query -> (Some `Tune, None, None, Some tune_query, None, None, None, None)
+    | Some`Version version_query -> (Some `Version, None, None, Some version_query.tune, Some version_query, None, None, None)
+    | Some`Set set_query -> (Some `Set, None, None, None, None, Some set_query, None, None)
+    | Some`Book book_query -> (Some `Book, None, None, None, None, None, Some book_query, None)
+    | Some`Collection collection_query -> (Some `Collection, None, None, None, None, None, None, Some collection_query)
   in
   let%lwt type_choices = type_choices type_ in
   let (person_query, person_html) = make_person_specific_choices person_query in
   let (dance_query, dance_html) = make_dance_specific_choices dance_query in
   let (book_query, book_html) = make_book_specific_choices book_query in
+  let (collection_query, collection_html) = make_collection_specific_choices collection_query in
   let (set_query, set_html) = make_set_specific_choices set_query in
   let%lwt (tune_query, tune_html) = make_tune_specific_choices tune_query in
   let%lwt (version_query, version_html) = make_version_specific_choices version_query ~tune_query ~tune_html in
@@ -192,6 +196,7 @@ let open_ (query : Resource_query.t) =
       | Some `Version -> S.map (some % Resource_query.version) version_query
       | Some `Set -> S.map (some % Resource_query.set) set_query
       | Some `Book -> S.map (some % Resource_query.book) book_query
+      | Some `Collection -> S.map (some % Resource_query.collection) collection_query
   in
   let new_query =
     S.bind common_query @@ fun common ->
@@ -215,6 +220,7 @@ let open_ (query : Resource_query.t) =
           | Some `Person -> person_html
           | Some `Dance -> dance_html
           | Some `Book -> book_html
+          | Some `Collection -> collection_html
           | Some `Set -> set_html
           | Some `Tune -> tune_html
           | Some `Version -> version_html

@@ -95,6 +95,7 @@ type entity =
   | Version
   | Set
   | Book
+  | Collection
   | User
   | Group
 
@@ -106,6 +107,7 @@ let entity_to_string = function
   | Version -> "music-note-beamed"
   | Set -> "list-stars"
   | Book -> "book"
+  | Collection -> "collection"
   | User -> "person-circle"
   | Group -> "people"
 
