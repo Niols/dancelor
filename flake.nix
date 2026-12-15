@@ -72,7 +72,7 @@
     };
 
   nixConfig = {
-    extra-trusted-substituters = [
+    extra-substituters = [
       "https://dancelor.cachix.org/"
       "https://pre-commit-hooks.cachix.org/"
       "https://tweag-topiary.cachix.org/"
