@@ -307,7 +307,6 @@ let nav_item_explore =
               [
                 (Icon.Person, "person", "Persons");
                 (Icon.Dance, "dance", "Dances");
-                (Icon.Source, "source", "Sources");
                 (Icon.Tune, "tune", "Tunes");
                 (Icon.Version, "version", "Versions");
                 (Icon.Set, "set", "Sets");

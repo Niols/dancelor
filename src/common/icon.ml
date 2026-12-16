@@ -88,7 +88,6 @@ let job_to_string = function
 
 (** Type for entity-specific icons. *)
 type entity =
-  | Source
   | Person
   | Dance
   | Tune
@@ -99,7 +98,6 @@ type entity =
   | Group
 
 let entity_to_string = function
-  | Source -> "archive"
   | Person -> "person"
   | Dance -> "person-arms-up"
   | Tune -> "music-note-list"
