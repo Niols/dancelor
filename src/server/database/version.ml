@@ -50,13 +50,15 @@ let get_arrangers_for db version_ids =
 let get_other_versions_for db version_ids =
   let%lwt book_sources_for = Utils.fold_to_get_list (Version_sql.Fold.get_book_sources_for_other_versions_of db ~version_ids) (fun k ~version_id -> book_sql_to_short_name ~k: (k version_id)) in
   let%lwt arrangers_for = Utils.fold_to_get_list (Version_sql.Fold.get_arrangers_for_other_versions_of db ~version_ids) (fun k ~version_id -> person_sql_to_name ~k: (k version_id)) in
-  Utils.fold_to_get_list (Version_sql.Fold.get_other_versions_for db ~version_ids) (fun k ~id ~tune_id ->
-    tune_sql_to_version_row_without_tune
-      ~id
-      ~arrangers: (arrangers_for id)
-      ~book_sources: (book_sources_for id)
-      ~k: (k tune_id)
-  )
+  Utils.fold_to_get_list
+    (Version_sql.Fold.get_other_versions_for db ~version_ids)
+    (fun k ~this_version_id ~id ~tune_id: _ ->
+      tune_sql_to_version_row_without_tune
+        ~id
+        ~arrangers: (arrangers_for id)
+        ~book_sources: (book_sources_for id)
+        ~k: (k this_version_id)
+    )
 
 let get_destructured_parts_for =
   let check_destructured_parts =
@@ -126,7 +128,7 @@ let get_view id : Version_view.t option Lwt.t =
       ~tune_extra_names: (tune_extra_names_for tune_id)
       ~tune_dances: (tune_dances_for tune_id)
       ~tune_composers: (tune_composers_for tune_id)
-      ~tune_versions: (other_versions_for tune_id)
+      ~tune_versions: (other_versions_for id)
       ~k: Fun.id
   )
 
@@ -148,7 +150,7 @@ let get_views_for_tune tune_id =
       ~tune_extra_names: (tune_extra_names_for tune_id)
       ~tune_dances: (tune_dances_for tune_id)
       ~tune_composers: (tune_composers_for tune_id)
-      ~tune_versions: (other_versions_for tune_id)
+      ~tune_versions: (other_versions_for id)
       ~k: Fun.id
   )
 
