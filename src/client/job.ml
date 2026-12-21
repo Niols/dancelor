@@ -4,6 +4,8 @@ open Dancelor_common
 open Html
 open Utils
 
+module Log = (val Logs.src_log @@ Logs.Src.create "client.job": Logs.LOG)
+
 (** Similar to {!Endpoints.Job.Status.t} but with additional [Registering]
     and [Copyrighted], and with “Succeeded” carrying the path.  *)
 type status =
@@ -13,7 +15,7 @@ type status =
   | Failed of string list
   | Succeeded of Uri.t
   | Copyrighted
-[@@deriving yojson]
+[@@deriving show {with_path = false}, yojson]
 
 (** Same as {!status_signal} but returns a stream of statuses from all the times that
     we check with the server. The stream closes once the job has succeeded or failed. *)
@@ -98,8 +100,8 @@ let show_live_status ~on_succeeded status_signal =
           [
             txt
               "The document generation job is pending, that is it has been \
-             registered on the server, but the server is busy with other jobs. \
-             Go get yourself a tea.";
+               registered on the server, but the server is busy with other jobs. \
+               Go get yourself a tea.";
           ];
         div ~a: [a_class ["mt-4"]] [show_logs []; spinner ()];
       ]
@@ -108,8 +110,8 @@ let show_live_status ~on_succeeded status_signal =
         Alert.make ~level: Info ~icon: (Job Running) [
           txt
             "The server has started generating the document. This process can be \
-           short for single tunes, but can also take a (very) long time, up to \
-           several minutes, for big books. Go get yourself a tea.";
+             short for single tunes, but can also take a (very) long time, up to \
+             several minutes, for big books. Go get yourself a tea.";
         ];
         div ~a: [a_class ["mt-4"]] [show_logs logs; spinner ()];
       ]
@@ -124,8 +126,8 @@ let show_live_status ~on_succeeded status_signal =
         Alert.make ~level: Danger [
           txt
             "There was a problem during document generation, presumably because \
-           the LilyPond of a tune is erroneous. Fix the error, or report an \
-           issue.";
+             the LilyPond of a tune is erroneous. Fix the error, or report an \
+             issue.";
         ];
         div ~a: [a_class ["mt-4"]] [show_logs logs; ohnoes ()];
       ]
@@ -135,13 +137,14 @@ let show_live_status ~on_succeeded status_signal =
     signal, eg. to avoid placeholders flickering on irrelevant changes *)
 type wait_status =
   | Waiting
-  | Failed
+  | Failed of string list
   | Succeeded of Uri.t
   | Copyrighted
+[@@deriving show {with_path = false}, yojson]
 
 let status_to_wait_status : status -> wait_status = function
   | Succeeded href -> Succeeded href
-  | Failed _ -> Failed
+  | Failed logs -> Failed logs
   | Copyrighted -> Copyrighted
   | Registering | Pending | Running _ -> Waiting
 
@@ -152,14 +155,14 @@ let show_placeholder ~on_succeeded status_signal =
   S.flip_map (S.map status_to_wait_status status_signal) @@ function
     | Waiting -> [div_placeholder ~min: 12 ~max: 20 ()]
     | Succeeded href -> on_succeeded href
-    | Failed ->
-      [
-        Alert.make ~level: Danger [
-          txt
-            "There was a problem during document generation, presumably because \
+    | Failed logs ->
+      Log.info (fun m -> m "show_placeholder: there was a problem during document generation:@\n  %s" (String.concat "\n  " logs));
+      [Alert.make ~level: Danger [
+        txt
+          "There was a problem during document generation, presumably because \
            the LilyPond of a tune is erroneous. Fix the error, or report an \
            issue.";
-        ];
+      ];
       ]
     | Copyrighted ->
       [

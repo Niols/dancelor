@@ -46,7 +46,7 @@ let make_ogg_gen status_signal =
          on irrelevant changes of status *)
       S.flip_map (S.map Job.status_to_wait_status status_signal) @@ function
         | Waiting -> mk ["placeholder"]
-        | Failed -> mk ["bg-danger"; "opacity-50"]
+        | Failed _ -> mk ["bg-danger"; "opacity-50"]
         | Succeeded src -> mk ~src []
         | Copyrighted -> []
     )
