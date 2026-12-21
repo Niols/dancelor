@@ -312,7 +312,7 @@ WHERE "these_versions"."id" != "other_versions"."id";
 WITH
     "other_versions" AS &other_versions,
     "versions" AS &version_rows
-SELECT "versions".*
+SELECT "this_version_id", "versions".*
 FROM "other_versions"
 JOIN "versions" ON "other_versions"."other_version_id" = "versions"."id"
 WHERE @version_ids { One_of { "this_version_id" IN @version_ids } | All { TRUE } };
@@ -322,7 +322,7 @@ WITH
     "other_versions" AS &other_versions,
     "version_book_sources" AS &version_book_sources,
     "books" AS &book_short_names
-SELECT
+SELECT DISTINCT
     "version_id",
     "books".*
 FROM "other_versions"
@@ -334,7 +334,7 @@ WHERE @version_ids { One_of { "this_version_id" IN @version_ids } | All { TRUE }
 WITH
     "other_versions" AS &other_versions,
     "persons" AS &person_rows
-SELECT
+SELECT DISTINCT
     "version_id",
     "persons".*
 FROM "other_versions"
@@ -347,7 +347,7 @@ WITH
     "tunes" AS &tune_ids_for_versions,
     "book_sources" AS &dance_book_sources,
     "books" AS &book_short_names
-SELECT
+SELECT DISTINCT
     "dance_id",
     "books".*
 FROM "recommended_tunes"

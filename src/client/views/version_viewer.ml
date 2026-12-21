@@ -58,7 +58,9 @@ let madge_call_tune_or_version ~preloaded_api_payload tune_or_version_id f =
       | Fallback tune -> f tune None
     )
   | `Version id ->
-    Main_page.madge_call_or_404 ~preloaded_api_payload (Version Get_view) id (fun version -> f version.tune (Some version))
+    Main_page.madge_call_or_404 ~preloaded_api_payload (Version Get_view) id (fun version ->
+      f version.tune (Some version)
+    )
 
 let subtitles (tune : Tune_view.t) =
   [span (Formatters.Tune.description tune)]

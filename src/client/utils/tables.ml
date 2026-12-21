@@ -228,7 +228,6 @@ let group_row ?classes ?onclick ?(prefix = []) ?(suffix = []) (group : Group_row
     )
 
 let entity_to_icon_and_string = function
-  | `Source _ -> (Icon.Source, "Source")
   | `Person _ -> (Icon.Person, "Person")
   | `Dance _ -> (Icon.Dance, "Dance")
   | `Tune _ -> (Icon.Tune, "Tune")
