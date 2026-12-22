@@ -1,7 +1,7 @@
 open Nes
 open Dancelor_common
 
-include Shared.Make_public(struct
+include Shared.Make(struct
   type tag = Person_tag.t
   type id = Person_id.t
   type row = Person_row.t

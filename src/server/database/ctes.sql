@@ -142,6 +142,7 @@ FROM "versions"
 JOIN "tunes" ON "tunes"."id" = "versions"."tune_id";
 
 -- @version_book_sources | include: reuse
+WITH "viewable_entities" AS &viewable_entities
 SELECT
     "version_id",
     "book_id",
@@ -161,20 +162,25 @@ FROM (
     JOIN "set_content_items" ON "book_content_pages"."set_id" = "set_content_items"."set_id"
 ) AS "version_book_sources"
 JOIN "books" ON "books"."id" = "version_book_sources"."book_id"
+JOIN "viewable_entities" ON "viewable_entities"."id" = "books"."id"
 WHERE "books"."is_source";
 
 -- @set_book_sources | include: reuse
+WITH "viewable_entities" AS &viewable_entities
 SELECT "set_id", "book_id"
 FROM "book_content_pages"
 JOIN "books" ON "books"."id" = "book_content_pages"."book_id"
+JOIN "viewable_entities" ON "viewable_entities"."id" = "books"."id"
 WHERE
     "set_id" IS NOT NULL
     AND "books"."is_source";
 
 -- @dance_book_sources | include: reuse
+WITH "viewable_entities" AS &viewable_entities
 SELECT "dance_id", "book_id"
 FROM "book_content_pages"
 JOIN "books" ON "books"."id" = "book_content_pages"."book_id"
+JOIN "viewable_entities" ON "viewable_entities"."id" = "books"."id"
 WHERE
     "dance_id" IS NOT NULL
     AND "books"."is_source";

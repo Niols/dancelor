@@ -8,22 +8,28 @@ open Form_to_sql
 
 module Dance_sql = Dance_sql.Sqlgg(Sqlgg_postgresql)
 
-let book_source_names_for db dance_ids =
-  Utils.fold_to_get_list (Dance_sql.Fold.book_source_names_for db ~dance_ids) (fun k ~dance_id -> book_sql_to_name ~k: (k dance_id))
+let book_source_names_for ~actor_id db dance_ids =
+  Utils.fold_to_get_list
+    (Dance_sql.Fold.book_source_names_for db ~actor_id ~dance_ids)
+    (fun k ~dance_id -> book_sql_to_name ~k: (k dance_id))
 
 let get_extra_names_for db dance_ids =
-  Utils.fold_to_get_list (Dance_sql.Fold.get_extra_names_for db ~dance_ids) (fun k ~dance_id ~extra_name -> k dance_id extra_name)
+  Utils.fold_to_get_list
+    (Dance_sql.Fold.get_extra_names_for db ~dance_ids)
+    (fun k ~dance_id ~extra_name -> k dance_id extra_name)
 
 let get_devisers_for db dance_ids =
-  Utils.fold_to_get_list (Dance_sql.Fold.get_devisers_for db ~dance_ids) (fun k ~dance_id -> person_sql_to_name ~k: (k dance_id))
+  Utils.fold_to_get_list
+    (Dance_sql.Fold.get_devisers_for db ~dance_ids)
+    (fun k ~dance_id -> person_sql_to_name ~k: (k dance_id))
 
 let get_tunes_for db dance_ids =
   let%lwt composers_for = Utils.fold_to_get_list (Dance_sql.Fold.get_composers_for_tunes_for db ~dance_ids) (fun k ~tune_id -> person_sql_to_name ~k: (k tune_id)) in
   Utils.fold_to_get_list (Dance_sql.Fold.get_tunes_for db ~dance_ids) (fun k ~dance_id ~id -> tune_sql_to_row ~id ~composers: (composers_for id) ~k: (k dance_id))
 
-let get_row_for ids : (Dance_id.t -> Dance_row.t option) Lwt.t =
+let get_row_for ~actor_id ids : (Dance_id.t -> Dance_row.t option) Lwt.t =
   Connection.with_ @@ fun db ->
-  let%lwt book_sources_for = book_source_names_for db (`One_of ids) in
+  let%lwt book_sources_for = book_source_names_for db ~actor_id (`One_of ids) in
   let%lwt devisers_for = get_devisers_for db (`One_of ids) in
   Utils.fold_to_get_single (Dance_sql.Fold.get_rows db ~ids: (`One_of ids)) (fun k ~id ->
     dance_sql_to_row
@@ -33,25 +39,25 @@ let get_row_for ids : (Dance_id.t -> Dance_row.t option) Lwt.t =
       ~k: (k id)
   )
 
-let get_view id : Dance_view.t option Lwt.t =
+let get_view ~actor_id id : Dance_view.t option Lwt.t =
   Connection.with_ @@ fun db ->
-  let%lwt book_sources = (fun f -> f id) <$> book_source_names_for db (`One_of [id]) in
+  let%lwt book_sources = (fun f -> f id) <$> book_source_names_for ~actor_id db (`One_of [id]) in
   let%lwt extra_names = (fun f -> f id) <$> get_extra_names_for db (`One_of [id]) in
   let%lwt devisers = (fun f -> f id) <$> get_devisers_for db (`One_of [id]) in
   let%lwt tunes = (fun f -> f id) <$> get_tunes_for db (`One_of [id]) in
   Dance_sql.Single.get_view db ~id (dance_sql_to_view ~extra_names ~devisers ~tunes ~book_sources ~k: Fun.id)
 
-let get_form id : Dance_form.t option Lwt.t =
+let get_form ~actor_id: _ id : Dance_form.t option Lwt.t =
   Connection.with_ @@ fun db ->
   let%lwt extra_names = (fun f -> f id) <$> get_extra_names_for db (`One_of [id]) in
   let%lwt devisers = (fun f -> f id) <$> get_devisers_for db (`One_of [id]) in
   let%lwt tunes = (fun f -> f id) <$> get_tunes_for db (`One_of [id]) in
   Dance_sql.Single.get_form db ~id (dance_sql_to_form ~extra_names ~devisers ~tunes ~k: With_id.form)
 
-let search query : (Dance_row.t * float) list Lwt.t =
+let search ~actor_id query : (Dance_row.t * float) list Lwt.t =
   let {Query.common = {terms}; specific = {Dance_query.deviser}} = query in
   Connection.with_ @@ fun db ->
-  let%lwt book_sources_for = book_source_names_for db `All in
+  let%lwt book_sources_for = book_source_names_for ~actor_id db `All in
   let%lwt devisers_for = get_devisers_for db `All in
   Dance_sql.List.search
     db
@@ -85,8 +91,8 @@ let update_other_tables db ~dance_id ~extra_names ~devisers ~tunes =
     )
     tunes
 
-let create db dance =
-  let%lwt id = Entity.make_public db `Dance in
+let create db ~owner_id dance =
+  let%lwt id = ignore owner_id; Entity.make_public db `Dance in
   ignore <$> dance_form_to_sql (Dance_sql.create db) id dance;%lwt
   update_other_tables db ~dance_id: id ~extra_names: (NEList.tl dance.names) ~devisers: dance.devisers ~tunes: dance.tunes;%lwt
   lwt id
