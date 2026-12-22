@@ -37,7 +37,7 @@ let with_copyright_check env (version : Version_view.t) f =
         lwt @@ List.exists Person_view.published_tunes_are_public editors
       in
       Lwt_list.filter_map_s
-        (fun ({id; _}: Book_name.t) ->
+        (fun ({name = {id; _}; _}: Source_names.book_name_with_details) ->
           let%lwt book = Option.get <$> Database.Book.get_view ~actor_id id in
           if%lwt book_editors_agree book then
             lwt_some (Book_view.to_name book)

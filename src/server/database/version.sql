@@ -266,6 +266,15 @@ FROM "version_book_sources"
 JOIN "books" ON "version_book_sources"."book_id" = "books"."id"
 WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
 
+-- @get_book_sources_with_details_for
+WITH
+    "version_book_sources" AS &version_book_sources,
+    "books" AS &book_names
+SELECT "version_id", "books".*, "display_name"
+FROM "version_book_sources"
+JOIN "books" ON "version_book_sources"."book_id" = "books"."id"
+WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
+
 -- @get_tune_extra_names_for
 WITH "tunes" AS &tune_ids_for_versions
 SELECT "tune_id", "extra_name"

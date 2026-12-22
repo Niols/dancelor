@@ -101,7 +101,7 @@ module Version_view = struct
     id: Version_id.t;
     tune: Tune_view.t;
     key: Music.Key.t;
-    sources: Source_names.t;
+    sources: Source_names.with_details;
     arrangers: Person_name.t list; [@default []]
     remark: string option; [@default None]
     disambiguation: string option; [@default None]

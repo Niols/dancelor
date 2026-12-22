@@ -82,4 +82,18 @@ module Source_names = struct
     books: Book_name.t list; [@default []]
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
+
+  type book_name_with_details = {
+    name: Book_name.t;
+    display_name: string option; [@default None]
+  }
+  [@@deriving eq, yojson, fields, show {with_path = false}]
+
+  type with_details = {
+    books: book_name_with_details list; [@default []]
+  }
+  [@@deriving eq, yojson, fields, show {with_path = false}]
+
+  let strip_details : with_details -> t = fun s ->
+    {books = List.map (fun {name; _} -> name) s.books}
 end
