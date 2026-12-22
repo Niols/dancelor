@@ -114,7 +114,7 @@ let version_to_renderer_tune ?(version_params = Version_parameters.none) version
 let part_to_renderer_part name =
   Renderer.{name = NEString.to_string name}
 
-let set_to_renderer_set (set : Set_form.t) set_params : (Renderer.set * Renderer.pdf_metadata) Lwt.t =
+let set_to_renderer_set ~actor_id (set : Set_form.t) set_params : (Renderer.set * Renderer.pdf_metadata) Lwt.t =
   let name = NEString.to_string @@ Option.value (Set_parameters.display_name set_params) ~default: set.name in
   let%lwt renderer_set =
     let slug = NesSlug.(to_string % of_string) name in
@@ -137,7 +137,7 @@ let set_to_renderer_set (set : Set_form.t) set_params : (Renderer.set * Renderer
     let%lwt contents =
       Lwt_list.map_s
         (fun (version, version_params) ->
-          let%lwt version = Option.get <$> Database.Version.get_form version.Version_row.id in
+          let%lwt version = Option.get <$> Database.Version.get_form ~actor_id version.Version_row.id in
           let version_params = Version_parameters.compose every_version_params version_params in
           lwt @@ version_to_renderer_tune version ~version_params
         )
@@ -197,7 +197,7 @@ let page_to_renderer_page ~actor_id (page : Book_form.page) book_params : (Rende
     lwt (Renderer.Part (part_to_renderer_part title), {Renderer.title = NEString.to_string title; authors = []; subjects = []})
   | Dance (dance, dance_page) ->
     (
-      let%lwt (dance : Dance_form.t) = Option.get <$> Database.Dance.get_form dance.id in
+      let%lwt (dance : Dance_form.t) = Option.get <$> Database.Dance.get_form ~actor_id dance.id in
       let%lwt dance_params =
         let display_name = NEList.hd dance.names in
         let display_conceptor =
@@ -222,13 +222,13 @@ let page_to_renderer_page ~actor_id (page : Book_form.page) book_params : (Rende
       in
       match dance_page with
       | Dance_only ->
-        Pair.map_fst Renderer.set <$> dance_to_renderer_set dance_params
+        Pair.map_fst Renderer.set <$> dance_to_renderer_set ~actor_id dance_params
       | Dance_versions versions_and_params ->
         let%lwt versions_and_params =
           Monadise_lwt.lift_1_1
             NEList.map
             (fun (version, params) ->
-              let%lwt version = Option.get <$> Database.Version.get_form version.Version_row.id in
+              let%lwt version = Option.get <$> Database.Version.get_form ~actor_id version.Version_row.id in
               lwt (version, params)
             )
             versions_and_params
@@ -237,14 +237,14 @@ let page_to_renderer_page ~actor_id (page : Book_form.page) book_params : (Rende
       | Dance_set (set, set_params) ->
         let%lwt set = Option.get <$> Database.Set.get_form ~actor_id set.Set_row.id in
         let set_params = Set_parameters.compose set_params dance_params in
-        Pair.map_fst Renderer.set <$> set_to_renderer_set set set_params
+        Pair.map_fst Renderer.set <$> set_to_renderer_set ~actor_id set set_params
     )
   | Versions versions_and_params ->
     let%lwt versions_and_params =
       Monadise_lwt.lift_1_1
         NEList.map
         (fun (version, params) ->
-          let%lwt version = Option.get <$> Database.Version.get_form version.Version_row.id in
+          let%lwt version = Option.get <$> Database.Version.get_form ~actor_id version.Version_row.id in
           lwt (version, params)
         )
         versions_and_params
@@ -253,7 +253,7 @@ let page_to_renderer_page ~actor_id (page : Book_form.page) book_params : (Rende
   | Set (set, set_params) ->
     let%lwt set = Option.get <$> Database.Set.get_form ~actor_id set.Set_row.id in
     let set_params = Set_parameters.compose set_params every_set_params in
-    Pair.map_fst Renderer.set <$> set_to_renderer_set set set_params
+    Pair.map_fst Renderer.set <$> set_to_renderer_set ~actor_id set set_params
 
 let book_to_renderer_book ~actor_id (book : Book_form.t) book_params : (Renderer.book * Renderer.pdf_metadata) Lwt.t =
   let name = NEString.to_string book.name in

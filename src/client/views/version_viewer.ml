@@ -265,16 +265,31 @@ let body tune_or_version_id (tune : Tune_view.t) (version : Version_view.t optio
       version
       ~none: []
       ~some: (fun version ->
-        let show_book_source_group (book_source_group : Book_name.t list) =
-          span [
-            Formatters.Book.name @@ List.hd book_source_group;
-            txt ".";
-          ]
+        let show_book_source_group (book_source_group : Source_names.book_name_with_details list) =
+          let name = (List.hd book_source_group).name in
+          let display_names =
+            List.sort_uniq compare @@
+              List.map (fun {Source_names.display_name; _} -> display_name) book_source_group
+          in
+          [Formatters.Book.name name] @
+          (
+            match display_names with
+            | [None] -> []
+            | _ ->
+              List.cons (txt " as ") @@
+              List.interspersei (fun _ -> txt ", ") ~last: (fun _ -> txt " and ") @@
+              List.map
+                (fun display_name ->
+                  txt @@ Option.fold display_name ~none: "as-is" ~some: (spf "“%s”")
+                )
+                display_names
+          ) @
+            [txt "."]
         in
         let group get_id list = List.group ~by: (fun s1 s2 -> Id.equal' (get_id s1) (get_id s2)) list in
         match
         (* group (fun (s : Version_view.source_source) -> s.id) version.Version_view.sources.sources, *)
-        group Book_name.id version.Version_view.sources.books with
+        group (fun {Source_names.name; _} -> Book_name.id name) version.Version_view.sources.books with
         | [] -> []
         | book_source_groups ->
           [
@@ -285,7 +300,7 @@ let body tune_or_version_id (tune : Tune_view.t) (version : Version_view.t optio
                 (*   (fun source_source_group -> li [txt "in source "; show_source_source_group source_source_group]) *)
                 (*   source_source_groups @ *)
                 List.map
-                  (fun book_source_group -> li [txt "in book "; show_book_source_group book_source_group])
+                  (fun book_source_group -> li (txt "in book " :: show_book_source_group book_source_group))
                   book_source_groups
               );
             ];

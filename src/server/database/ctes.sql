@@ -95,11 +95,10 @@ SELECT
 FROM "sources";
 
 -- @book_names | include: reuse
-SELECT "id", "name"
-FROM "books";
-
--- @book_short_names | include: reuse
-SELECT "id", "name", "short_name"
+SELECT
+    "id",
+    "name",
+    "short_name"
 FROM "books";
 
 -- @dance_rows | include: reuse
@@ -143,30 +142,45 @@ FROM "versions"
 JOIN "tunes" ON "tunes"."id" = "versions"."tune_id";
 
 -- @version_book_sources | include: reuse
-SELECT "version_id", "book_id"
+WITH "viewable_entities" AS &viewable_entities
+SELECT
+    "version_id",
+    "book_id",
+    "display_name"
 FROM (
-    SELECT "version_id", "book_id"
+    SELECT
+        "version_id",
+        "book_id",
+        "version_parameter_display_name" AS "display_name"
     FROM "book_content_page_versions"
   UNION
-    SELECT "version_id", "book_id"
+    SELECT
+        "version_id",
+        "book_id",
+        "set_parameter_version_parameter_display_name" AS "display_name"
     FROM "book_content_pages"
     JOIN "set_content_items" ON "book_content_pages"."set_id" = "set_content_items"."set_id"
 ) AS "version_book_sources"
 JOIN "books" ON "books"."id" = "version_book_sources"."book_id"
+JOIN "viewable_entities" ON "viewable_entities"."id" = "books"."id"
 WHERE "books"."is_source";
 
 -- @set_book_sources | include: reuse
+WITH "viewable_entities" AS &viewable_entities
 SELECT "set_id", "book_id"
 FROM "book_content_pages"
 JOIN "books" ON "books"."id" = "book_content_pages"."book_id"
+JOIN "viewable_entities" ON "viewable_entities"."id" = "books"."id"
 WHERE
     "set_id" IS NOT NULL
     AND "books"."is_source";
 
 -- @dance_book_sources | include: reuse
+WITH "viewable_entities" AS &viewable_entities
 SELECT "dance_id", "book_id"
 FROM "book_content_pages"
 JOIN "books" ON "books"."id" = "book_content_pages"."book_id"
+JOIN "viewable_entities" ON "viewable_entities"."id" = "books"."id"
 WHERE
     "dance_id" IS NOT NULL
     AND "books"."is_source";

@@ -104,7 +104,7 @@ let assert_can_edit_group env _group_id k =
     )
     (fun _reason -> k ())
 
-module type Db_private = sig
+module type Db = sig
   type tag
   type id = tag Id.t
   type row
@@ -122,7 +122,7 @@ module type Db_private = sig
   val delete : Database.t -> id -> unit Lwt.t
 end
 
-module Make_private (Db : Db_private) = struct
+module Make (Db : Db) = struct
   let get_row_for env ids =
     Db.get_row_for ~actor_id: (Environment.actor_id env) ids
 
@@ -173,30 +173,3 @@ module Make_private (Db : Db_private) = struct
     assert_can_delete db env id @@ fun () ->
     Db.delete db id
 end
-
-module type Db_public = sig
-  type tag
-  type id = tag Id.t
-  type row
-  type view
-  type form
-  type query
-
-  val get_row_for : id list -> (id -> row option) Lwt.t
-  val get_view : id -> view option Lwt.t
-  val get_form : id -> form option Lwt.t
-  val search : query -> (row * float) list Lwt.t
-
-  val create : Database.t -> form -> id Lwt.t
-  val update : Database.t -> id -> form -> unit Lwt.t
-  val delete : Database.t -> id -> unit Lwt.t
-end
-
-module Make_public (Db : Db_public) = Make_private(struct
-  include Db
-  let get_row_for ~actor_id: _ = get_row_for
-  let get_view ~actor_id: _ = get_view
-  let get_form ~actor_id: _ = get_form
-  let search ~actor_id: _ = search
-  let create db ~owner_id: _ = create db
-end)

@@ -208,6 +208,7 @@ WITH "entities" AS &viewable_entities
 SELECT
     "entities".*,
     "name",
+    "short_name",
     "date"
 FROM "books"
 JOIN "entities" USING ("id");
@@ -385,11 +386,11 @@ JOIN "tune_composers" USING ("tune_id")
 JOIN "persons" ON "tune_composers"."composer_id" = "persons"."id"
 ORDER BY "tune_composers"."index";
 
--- @get_version_book_source_short_names_for
+-- @get_version_book_sources_for
 WITH
     "version_book_sources" AS &version_book_sources,
     "versions" AS &version_ids_in_book,
-    "books" AS &book_short_names
+    "books" AS &book_names
 SELECT "version_id", "books".*
 FROM "versions"
 JOIN "version_book_sources" USING ("version_id")
@@ -437,7 +438,7 @@ WHERE "id" = @id;
 -- @book_sources_for_dances_of
 WITH
     "book_sources" AS &dance_book_sources,
-    "other_books" AS &book_short_names,
+    "other_books" AS &book_names,
     "dances" AS &dance_ids_in_book
 SELECT
     "dance_id",
@@ -449,7 +450,7 @@ JOIN "dances" USING ("dance_id");
 -- @book_sources_for_sets_of
 WITH
     "book_sources" AS &set_book_sources,
-    "other_books" AS &book_short_names,
+    "other_books" AS &book_names,
     "sets" AS &set_ids_in_book
 SELECT
     "set_id",

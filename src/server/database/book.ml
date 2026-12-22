@@ -8,27 +8,35 @@ open Form_to_sql
 
 module Book_sql = Book_sql.Sqlgg(Sqlgg_postgresql)
 
-let get_version_book_sources_for db book_ids =
-  Utils.fold_to_get_list (Book_sql.Fold.get_version_book_source_short_names_for db ~book_ids) (fun k ~version_id -> book_sql_to_short_name ~k: (k version_id))
+let get_version_book_sources_for ~actor_id db book_ids =
+  Utils.fold_to_get_list
+    (Book_sql.Fold.get_version_book_sources_for db ~actor_id ~book_ids)
+    (fun k ~version_id -> book_sql_to_name ~k: (k version_id))
 
 let get_version_arrangers_for db book_ids =
-  Utils.fold_to_get_list (Book_sql.Fold.get_version_arrangers_for db ~book_ids) (fun k ~version_id -> person_sql_to_name ~k: (k version_id))
+  Utils.fold_to_get_list
+    (Book_sql.Fold.get_version_arrangers_for db ~book_ids)
+    (fun k ~version_id -> person_sql_to_name ~k: (k version_id))
 
 let get_tune_composers_for db book_ids =
-  Utils.fold_to_get_list (Book_sql.Fold.get_tune_composers_for db ~book_ids) (fun k ~tune_id -> person_sql_to_name ~k: (k tune_id))
+  Utils.fold_to_get_list
+    (Book_sql.Fold.get_tune_composers_for db ~book_ids)
+    (fun k ~tune_id -> person_sql_to_name ~k: (k tune_id))
 
 let get_authors_for db book_ids =
-  Utils.fold_to_get_list (Book_sql.Fold.get_authors_for db ~book_ids) (fun k ~book_id -> person_sql_to_name ~k: (k book_id))
-
-let book_sources_for_sets_of db book_ids =
   Utils.fold_to_get_list
-    (Book_sql.Fold.book_sources_for_sets_of db ~book_ids)
-    (fun k ~set_id -> book_sql_to_short_name ~k: (k set_id))
+    (Book_sql.Fold.get_authors_for db ~book_ids)
+    (fun k ~book_id -> person_sql_to_name ~k: (k book_id))
 
-let book_sources_for_dances_of db book_ids =
+let book_sources_for_sets_of ~actor_id db book_ids =
   Utils.fold_to_get_list
-    (Book_sql.Fold.book_sources_for_dances_of db ~book_ids)
-    (fun k ~dance_id -> book_sql_to_short_name ~k: (k dance_id))
+    (Book_sql.Fold.book_sources_for_sets_of db ~actor_id ~book_ids)
+    (fun k ~set_id -> book_sql_to_name ~k: (k set_id))
+
+let book_sources_for_dances_of ~actor_id db book_ids =
+  Utils.fold_to_get_list
+    (Book_sql.Fold.book_sources_for_dances_of db ~actor_id ~book_ids)
+    (fun k ~dance_id -> book_sql_to_name ~k: (k dance_id))
 
 let get_dance_devisers_for db book_ids =
   Utils.fold_to_get_list (Book_sql.Fold.get_dance_devisers_for db ~book_ids) (fun k ~dance_id -> person_sql_to_name ~k: (k dance_id))
@@ -39,8 +47,8 @@ let get_set_tunes_for db book_ids =
 let get_set_conceptors_for db book_ids =
   Utils.fold_to_get_list (Book_sql.Fold.get_set_conceptors_for db ~book_ids) (fun k ~set_id -> person_sql_to_name ~k: (k set_id))
 
-let get_content_versions_for db book_ids =
-  let%lwt version_book_sources_for = get_version_book_sources_for db book_ids in
+let get_content_versions_for ~actor_id db book_ids =
+  let%lwt version_book_sources_for = get_version_book_sources_for ~actor_id db book_ids in
   let%lwt version_arrangers_for = get_version_arrangers_for db book_ids in
   let%lwt tune_composers_for = get_tune_composers_for db book_ids in
   Utils.fold_to_get_list
@@ -93,12 +101,12 @@ let get_content_versions_for db book_ids =
     )
 
 let get_contents_for ~actor_id db book_ids =
-  let%lwt dance_book_sources_for = book_sources_for_dances_of db book_ids in
+  let%lwt dance_book_sources_for = book_sources_for_dances_of ~actor_id db book_ids in
   let%lwt dance_devisers_for = get_dance_devisers_for db book_ids in
   let%lwt tunes_for = get_set_tunes_for db book_ids in
-  let%lwt set_book_sources_for = book_sources_for_sets_of db book_ids in
+  let%lwt set_book_sources_for = book_sources_for_sets_of ~actor_id db book_ids in
   let%lwt set_conceptors_for = get_set_conceptors_for db book_ids in
-  let%lwt content_versions_for = get_content_versions_for db book_ids in
+  let%lwt content_versions_for = get_content_versions_for ~actor_id db book_ids in
   Utils.fold_to_get_list
     (Book_sql.Fold.get_content_for db ~actor_id ~book_ids)
     (fun
@@ -200,12 +208,12 @@ let get_contents_for ~actor_id db book_ids =
     )
 
 let get_form_contents_for ~actor_id db book_ids =
-  let%lwt dance_book_sources_for = book_sources_for_dances_of db book_ids in
+  let%lwt dance_book_sources_for = book_sources_for_dances_of ~actor_id db book_ids in
   let%lwt dance_devisers_for = get_dance_devisers_for db book_ids in
   let%lwt tunes_for = get_set_tunes_for db book_ids in
-  let%lwt set_book_sources_for = book_sources_for_sets_of db book_ids in
+  let%lwt set_book_sources_for = book_sources_for_sets_of ~actor_id db book_ids in
   let%lwt set_conceptors_for = get_set_conceptors_for db book_ids in
-  let%lwt content_versions_for = get_content_versions_for db book_ids in
+  let%lwt content_versions_for = get_content_versions_for ~actor_id db book_ids in
   Utils.fold_to_get_list
     (Book_sql.Fold.get_content_for db ~actor_id ~book_ids)
     (fun
