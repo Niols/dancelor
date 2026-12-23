@@ -132,6 +132,7 @@ let body_gen (content : (Version_row.t * Version_parameters.t) list) (sources : 
       [
         quick_explorer_links [
           ("books containing this set", Entity_query.specific_only (`Book (Book_query.make_specific ~contains_set: (Some [id]) ())));
+          ("collections containing this set", Entity_query.specific_only (`Collection (Collection_query.make_specific ~contains: [id] ())));
         ];
       ]
   );

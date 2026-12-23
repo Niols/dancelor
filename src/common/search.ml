@@ -349,22 +349,27 @@ module Book_query = struct
 end
 
 module Collection_query = struct
-  type specific = unit
+  type specific = {
+    contains: Untagged.t Id.t list option; [@default None]
+  }
   [@@deriving yojson]
 
-  let make_specific () = ()
+  let make_specific ?contains () =
+    let contains = Option.map (List.map Id.unsafe_coerce) contains in
+      {contains}
 
   type t = specific Query.t
   [@@deriving yojson]
 
   let parse_operators = fun {Query_parser.parse_operator} ->
-    ignore parse_operator
+    let contains = parse_operator "contains" (List.map Id.of_string_exn) in
+      {contains}
 
   let parse = Query.make_parser parse_operators
 
   let print_operators = fun {Query_printer.print_operator} query ->
-    let () = query in
-    ignore print_operator
+    let {contains} = query in
+    print_operator "contains" (List.map Id.to_string) contains
 
   let print = Query.make_printer print_operators
 end

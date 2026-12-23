@@ -40,4 +40,9 @@ let view id =
         h3 [txt "Members"];
         Tables.users group.members;
       ];
+      div [
+        quick_explorer_links [
+          ("collections containing this group", Entity_query.specific_only (`Collection (Collection_query.make_specific ~contains: [id] ())));
+        ];
+      ];
     ]

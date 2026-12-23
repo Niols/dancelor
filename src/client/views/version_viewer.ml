@@ -334,6 +334,8 @@ let body tune_or_version_id (tune : Tune_view.t) (version : Version_view.t optio
       Some ("sets containing this tune", Entity_query.specific_only (`Set (Set_query.make_specific ~contains_tune: (Some [tune.id]) ())));
       Option.flip_map version (fun version -> ("books containing this version", Entity_query.specific_only (`Book (Book_query.make_specific ~contains_version: (Some [version.id]) ()))));
       Some ("books containing this tune", Entity_query.specific_only (`Book (Book_query.make_specific ~contains_tune: (Some [tune.id]) ())));
+      Option.flip_map version (fun version -> ("collections containing this version", Entity_query.specific_only (`Collection (Collection_query.make_specific ~contains: [version.id] ()))));
+      Some ("collections containing this tune", Entity_query.specific_only (`Collection (Collection_query.make_specific ~contains: [tune.id] ())));
     ];
   div (
     let (title, versions) =

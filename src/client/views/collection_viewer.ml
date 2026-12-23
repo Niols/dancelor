@@ -46,5 +46,6 @@ let view in_search id =
     [
       quick_explorer_links [
         ("items it contains", Entity_query.collection_only [collection.id]);
+        ("collections containing this collection", Entity_query.specific_only (`Collection (Collection_query.make_specific ~contains: [id] ())));
       ];
     ]

@@ -25,9 +25,9 @@ let make_dance_specific_choices (_query : Dance_query.specific option) = (S.cons
 
 let make_set_specific_choices (_query : Set_query.specific option) = (S.const {Set_query.conceptor = None; contains_version = None; contains_tune = None}, [])
 
-let make_collection_specific_choices (_query : Collection_query.specific option) = (S.const (), [])
-
 let make_book_specific_choices (_query : Book_query.specific option) = (S.const {Book_query.author = None; contains_version = None; contains_tune = None; contains_set = None}, [])
+
+let make_collection_specific_choices (_query : Collection_query.specific option) = (S.const {Collection_query.contains = None}, [])
 
 let make_tune_specific_choices (query : Tune_query.specific option) =
   let%lwt kind_choices =

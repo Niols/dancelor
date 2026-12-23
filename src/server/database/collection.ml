@@ -81,13 +81,14 @@ let get_form ~actor_id id : Collection_form.t option Lwt.t =
   )
 
 let search ~actor_id query : (Collection_row.t * float) list Lwt.t =
-  let {Query.common = {terms; collection}; specific = ()} = query in
+  let {Query.common = {terms; collection}; specific = {Collection_query.contains}} = query in
   Connection.with_ @@ fun db ->
   Collection_sql.List.search
     db
     ~actor_id
     ~terms
     ~collection: (Utils.option_to_sql collection)
+    ~contains: (Utils.option_to_sql contains)
     (fun ~score -> collection_sql_to_row ~k: (Pair.snoc score))
 
 let update_other_tables db ~collection_id ~items =

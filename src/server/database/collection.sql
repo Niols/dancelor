@@ -84,4 +84,5 @@ JOIN "collection_rows" ON "collections"."id" = "collection_rows"."id"
 WHERE
     (@terms = '' OR @terms <% "collections"."name" OR make_name_search(@terms) <% "name_search")
     AND @collection { Some { EXISTS (SELECT 1 FROM "collection_items" WHERE "item_id" = "collections"."id" AND "collection_id" IN @collection) } | None { TRUE } }
+    AND @contains { Some { EXISTS (SELECT 1 FROM "collection_items" WHERE "collection_id" = "collections"."id" AND "item_id" IN @contains) } | None { TRUE } }
 ORDER BY "score" DESC, "name_search" ASC, "name" ASC, "id" ASC;

@@ -191,6 +191,11 @@ let view in_search id =
         h3 [txt "Contents"];
         table_contents ~this_id: id book.contents;
       ];
+      div [
+        quick_explorer_links [
+          ("collections containing this book", Entity_query.specific_only (`Collection (Collection_query.make_specific ~contains: [id] ())));
+        ];
+      ];
     ]
 
 let parent_title_and_title = function

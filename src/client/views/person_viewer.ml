@@ -74,5 +74,6 @@ let view in_search id =
         ("dances they devised", Entity_query.specific_only (`Dance (Dance_query.make_specific ~deviser: (Some [person.id]) ())));
         ("sets they conceived", Entity_query.specific_only (`Set (Set_query.make_specific ~conceptor: (Some [person.id]) ())));
         ("books they edited", Entity_query.specific_only (`Book (Book_query.make_specific ~author: (Some [person.id]) ())));
+        ("collections containing this person", Entity_query.specific_only (`Collection (Collection_query.make_specific ~contains: [id] ())));
       ];
     ]

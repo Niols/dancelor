@@ -45,4 +45,9 @@ let view id =
           | groups -> Tables.groups groups
         );
       ];
+      div [
+        quick_explorer_links [
+          ("collections containing this user", Entity_query.specific_only (`Collection (Collection_query.make_specific ~contains: [id] ())));
+        ];
+      ];
     ]
