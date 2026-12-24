@@ -12,6 +12,35 @@ let get_allowed = function
   | Allowed x -> x
   | Forbidden -> failwith "get_allowed"
 
+module User_view = struct
+  type t = {
+    id: User_id.t;
+    username: Username.t;
+    full_name: string option; [@default None]
+    joined: Partial_date.t;
+    groups: Group_row.t list; [@default []]
+    sources: Source_names.collections;
+  }
+  [@@deriving eq, yojson, fields]
+
+  let to_name : t -> User_name.t = fun {id; username; _} ->
+    {id; username = Username.to_string username}
+end
+
+module Group_view = struct
+  type t = {
+    id: Group_id.t;
+    name: string;
+    members: User_row.t list; [@default []]
+    description: string option; [@default None]
+    sources: Source_names.collections;
+  }
+  [@@deriving eq, yojson, fields]
+
+  let to_name : t -> Group_name.t = fun {id; name; _} ->
+    {id; name}
+end
+
 module Person_view = struct
   type t = {
     id: Person_id.t;
@@ -20,6 +49,7 @@ module Person_view = struct
     scddb_id: int option; [@default None]
     composed_tunes_are_public: bool; [@default false]
     published_tunes_are_public: bool; [@default false]
+    sources: Source_names.collections;
   }
   [@@deriving yojson, fields]
 
@@ -45,7 +75,7 @@ module Dance_view = struct
     date: Partial_date.t option; [@default None]
     two_chords: two_chords;
     tunes: Tune_row.t list; [@default []]
-    sources: Source_names.t;
+    sources: Source_names.collections_and_books;
   }
   [@@deriving yojson, fields]
 
@@ -56,7 +86,7 @@ end
 module Tune_view = struct
   type version_row_without_tune = {
     id: Version_id.t;
-    sources: Source_names.t;
+    sources: Source_names.collections_and_books;
     disambiguation: string option; [@default None]
     arrangers: Person_name.t list; [@default []]
     content: Version_row.content;
@@ -74,14 +104,21 @@ module Tune_view = struct
     scddb_id: int option; [@default None]
     date: Partial_date.t option; [@default None]
     versions: version_row_without_tune list; [@default []]
+    sources: Source_names.collections;
   }
   [@@deriving yojson, fields]
 
   let to_name : t -> Tune_name.t = fun {id; name; _} ->
     {id; name}
 
-  let to_row : t -> Tune_row.t = fun {id; name; kind; composers; _} ->
-    {id; name; kind; composers = List.map Person_name_with_details.to_name composers}
+  let to_row : t -> Tune_row.t = fun {id; name; kind; composers; sources; _} ->
+    {
+      id;
+      name;
+      kind;
+      composers = List.map Person_name_with_details.to_name composers;
+      sources;
+    }
 
   let version_row_without_tune_to_version_row (tune : t) (version : version_row_without_tune) : Version_row.t = {
     id = version.id;
@@ -104,7 +141,7 @@ module Version_view = struct
     id: Version_id.t;
     tune: Tune_view.t;
     key: Music.Key.t;
-    sources: Source_names.with_details;
+    sources: Source_names.collections_and_books_with_details;
     arrangers: Person_name.t list; [@default []]
     remark: string option; [@default None]
     disambiguation: string option; [@default None]
@@ -124,7 +161,7 @@ module Set_view = struct
     kind: Kind.Dance.t;
     content: (Version_row.t * Version_parameters.t) list; [@default []] (** FIXME: more compact content *)
     order: Set_order.t;
-    sources: Source_names.t;
+    sources: Source_names.collections_and_books;
     remark: string option; [@default None]
     permission: Permission.t;
   }
@@ -173,6 +210,7 @@ module Book_view = struct
     description: string option; [@default None]
     is_source: bool; [@default false]
     has_cover: bool; [@default false]
+    sources: Source_names.collections;
   }
   [@@deriving yojson, fields]
 
@@ -186,36 +224,10 @@ module Collection_view = struct
     name: string;
     short_name: string option; [@default None]
     permission: Permission.t;
+    sources: Source_names.collections;
   }
   [@@deriving yojson, fields]
 
   let to_name : t -> Collection_name.t = fun {id; name; short_name; _} ->
     {id; name; short_name}
-end
-
-module User_view = struct
-  type t = {
-    id: User_id.t;
-    username: Username.t;
-    full_name: string option; [@default None]
-    joined: Partial_date.t;
-    groups: Group_row.t list; [@default []]
-  }
-  [@@deriving eq, yojson, fields]
-
-  let to_name : t -> User_name.t = fun {id; username; _} ->
-    {id; username = Username.to_string username}
-end
-
-module Group_view = struct
-  type t = {
-    id: Group_id.t;
-    name: string;
-    members: User_row.t list; [@default []]
-    description: string option; [@default None]
-  }
-  [@@deriving eq, yojson, fields]
-
-  let to_name : t -> Group_name.t = fun {id; name; _} ->
-    {id; name}
 end

@@ -350,7 +350,7 @@ end
 
 module Collection_query = struct
   type specific = {
-    contains: Untagged.t Id.t list option; [@default None]
+    contains: Untagged_id.t list option; [@default None]
   }
   [@@deriving yojson]
 

@@ -8,6 +8,12 @@ open Form_to_sql
 
 module Book_sql = Book_sql.Sqlgg(Sqlgg_postgresql)
 
+let collection_source_names_for db ~actor_id book_ids =
+  let book_ids = match book_ids with `One_of ids -> `One_of (List.map Book_id.unsafe_to_any ids) | `All -> `All in
+  Utils.fold_to_get_list
+    (Book_sql.Fold.collection_source_names_for db ~actor_id ~item_ids: book_ids)
+    (fun k ~item_id -> collection_sql_to_name ~k: (k @@ Book_id.unsafe_of_any item_id))
+
 let get_version_book_sources_for ~actor_id db book_ids =
   Utils.fold_to_get_list
     (Book_sql.Fold.get_version_book_sources_for db ~actor_id ~book_ids)

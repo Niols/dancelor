@@ -8,6 +8,18 @@ open Form_to_sql
 
 module Set_sql = Set_sql.Sqlgg(Sqlgg_postgresql)
 
+let collection_source_names_for db ~actor_id set_ids =
+  let set_ids = match set_ids with `One_of ids -> `One_of (List.map Set_id.unsafe_to_any ids) | `All -> `All in
+  Utils.fold_to_get_list
+    (Set_sql.Fold.collection_source_names_for db ~actor_id ~item_ids: set_ids)
+    (fun k ~item_id -> collection_sql_to_name ~k: (k @@ Set_id.unsafe_of_any item_id))
+
+let collection_source_names_for_versions_of db ~actor_id set_ids =
+  let set_ids = match set_ids with `One_of ids -> `One_of (List.map Set_id.unsafe_to_any ids) | `All -> `All in
+  Utils.fold_to_get_list
+    (Set_sql.Fold.collection_source_names_for_versions_of db ~actor_id ~set_ids)
+    (fun k ~version_id ~item_id: _ -> collection_sql_to_name ~k: (k version_id))
+
 let book_source_names_for db ~actor_id set_ids =
   Utils.fold_to_get_list
     (Set_sql.Fold.book_source_names_for db ~actor_id ~set_ids)
@@ -34,6 +46,7 @@ let get_conceptors_for db set_ids =
 
 let get_content_for db ~actor_id set_ids =
   let%lwt tune_composers_for = get_tune_composers_for db set_ids in
+  let%lwt collection_sources_for = collection_source_names_for_versions_of db ~actor_id set_ids in
   let%lwt version_book_sources_for = get_version_book_sources_for db ~actor_id set_ids in
   let%lwt version_arrangers_for = get_version_arrangers_for db set_ids in
   Utils.fold_to_get_list
@@ -66,6 +79,7 @@ let get_content_for db ~actor_id set_ids =
           ~tune_name
           ~tune_kind
           ~tune_composers: (tune_composers_for tune_id)
+          ~collection_sources: (collection_sources_for version_id)
           ~book_sources: (version_book_sources_for version_id)
           ~arrangers: (version_arrangers_for version_id)
           ~k: Fun.id
@@ -86,6 +100,7 @@ let get_content_for db ~actor_id set_ids =
 
 let get_row_for ~actor_id ids : (Set_id.t -> Set_row.t option) Lwt.t =
   Connection.with_ @@ fun db ->
+  let%lwt collection_sources_for = collection_source_names_for db ~actor_id (`One_of ids) in
   let%lwt book_sources_for = book_source_names_for db ~actor_id (`One_of ids) in
   let%lwt tunes_for = get_tunes_for db (`One_of ids) in
   let%lwt conceptors_for = get_conceptors_for db (`One_of ids) in
@@ -94,6 +109,7 @@ let get_row_for ~actor_id ids : (Set_id.t -> Set_row.t option) Lwt.t =
     (fun k ~id ->
       set_sql_to_row
         ~id
+        ~collection_sources: (collection_sources_for id)
         ~book_sources: (book_sources_for id)
         ~tunes: (tunes_for id)
         ~conceptors: (conceptors_for id)
@@ -102,6 +118,7 @@ let get_row_for ~actor_id ids : (Set_id.t -> Set_row.t option) Lwt.t =
 
 let get_view ~actor_id id : Set_view.t option Lwt.t =
   Connection.with_ @@ fun db ->
+  let%lwt collection_sources = (fun f -> f id) <$> collection_source_names_for db ~actor_id (`One_of [id]) in
   let%lwt book_sources = (fun f -> f id) <$> book_source_names_for db ~actor_id (`One_of [id]) in
   let%lwt conceptors = (fun f -> f id) <$> get_conceptors_for db (`One_of [id]) in
   let%lwt content = (fun f -> f id) <$> get_content_for db ~actor_id (`One_of [id]) in
@@ -109,7 +126,7 @@ let get_view ~actor_id id : Set_view.t option Lwt.t =
     db
     ~actor_id
     ~id
-    (set_sql_to_view ~conceptors ~content ~book_sources ~k: Fun.id)
+    (set_sql_to_view ~conceptors ~content ~collection_sources ~book_sources ~k: Fun.id)
 
 let get_form ~actor_id id : Set_form.t option Lwt.t =
   Connection.with_ @@ fun db ->

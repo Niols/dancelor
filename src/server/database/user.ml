@@ -1,38 +1,63 @@
 open Nes_unix
 open Dancelor_common
+open Sql_to_name
 open Sql_to_row
 open Sql_to_view
 open Sql_to_form
 
 module User_sql = User_sql.Sqlgg(Sqlgg_postgresql)
 
-let get_row_for ids : (User_id.t -> User_row.t option) Lwt.t =
+let collection_source_names_for db ~actor_id user_ids =
+  let user_ids = match user_ids with `One_of ids -> `One_of (List.map User_id.unsafe_to_any ids) | `All -> `All in
+  Utils.fold_to_get_list
+    (User_sql.Fold.collection_source_names_for db ~actor_id ~item_ids: user_ids)
+    (fun k ~item_id -> collection_sql_to_name ~k: (k @@ User_id.unsafe_of_any item_id))
+
+let get_row_for ~actor_id ids : (User_id.t -> User_row.t option) Lwt.t =
   Connection.with_ @@ fun db ->
-  Utils.fold_to_get_single (User_sql.Fold.get_rows db ~ids) (fun k ~id -> user_sql_to_row ~id ~k: (k id))
+  let%lwt collection_source_names_for = collection_source_names_for db ~actor_id (`One_of ids) in
+  Utils.fold_to_get_single
+    (User_sql.Fold.get_rows db ~ids)
+    (fun k ~id -> user_sql_to_row ~id ~collection_sources: (collection_source_names_for id) ~k: (k id))
 
-let get_row id =
-  (fun f -> f id) <$> get_row_for [id]
+let get_row ~actor_id id =
+  (fun f -> f id) <$> get_row_for ~actor_id [id]
 
-let make_groups_for db user_ids =
-  Utils.fold_to_get_list (User_sql.Fold.groups_for db ~user_ids) (fun k ~user_id -> group_sql_to_row ~k: (k user_id))
+let collection_source_names_for_groups_of db ~actor_id user_ids =
+  Utils.fold_to_get_list
+    (User_sql.Fold.collection_source_names_for_groups_of db ~actor_id ~user_ids)
+    (fun k ~item_id -> collection_sql_to_name ~k: (k @@ Group_id.unsafe_of_any item_id))
 
-let get_view id : User_view.t option Lwt.t =
+let make_groups_for db ~actor_id user_ids =
+  let%lwt collection_source_names_for = collection_source_names_for_groups_of db ~actor_id user_ids in
+  Utils.fold_to_get_list
+    (User_sql.Fold.groups_for db ~user_ids)
+    (fun k ~user_id ~id -> group_sql_to_row ~id ~collection_sources: (collection_source_names_for id) ~k: (k user_id))
+
+let get_view ~actor_id id : User_view.t option Lwt.t =
   Connection.with_ @@ fun db ->
-  let%lwt groups = (fun f -> f id) <$> make_groups_for db (`One_of [id]) in
-  User_sql.Single.get_view db ~id (user_sql_to_view ~id ~groups ~k: Fun.id)
+  let%lwt collection_sources = (fun f -> f id) <$> collection_source_names_for db ~actor_id (`One_of [id]) in
+  let%lwt groups = (fun f -> f id) <$> make_groups_for db ~actor_id (`One_of [id]) in
+  User_sql.Single.get_view db ~id (user_sql_to_view ~id ~collection_sources ~groups ~k: Fun.id)
 
 let get_form id : User_form.t option Lwt.t =
   Connection.with_ @@ fun db ->
   User_sql.Single.get_form db ~id (user_sql_to_form ~id ~k: With_id.form)
 
-let search query : (User_row.t * float) list Lwt.t =
+let search ~actor_id query : (User_row.t * float) list Lwt.t =
   let {Query.common = {terms; collection}; specific = ()} = query in
   Connection.with_ @@ fun db ->
+  let%lwt collection_source_names_for = collection_source_names_for db ~actor_id `All in
   User_sql.List.search
     db
     ~terms
     ~collection: (Utils.option_to_sql collection)
-    (fun ~score -> user_sql_to_row ~k: (Pair.snoc score))
+    (fun ~score ~id ->
+      user_sql_to_row
+        ~id
+        ~collection_sources: (collection_source_names_for id)
+        ~k: (Pair.snoc score)
+    )
 
 let get_actor_gen f =
   Connection.with_ @@ fun db ->

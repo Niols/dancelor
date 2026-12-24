@@ -1,11 +1,18 @@
 open Nes_unix
 open Dancelor_common
+open Sql_to_name
 open Sql_to_row
 open Sql_to_view
 open Sql_to_form
 open Form_to_sql
 
 module Group_sql = Group_sql.Sqlgg(Sqlgg_postgresql)
+
+let collection_source_names_for db ~actor_id group_ids =
+  let group_ids = match group_ids with `One_of ids -> `One_of (List.map Group_id.unsafe_to_any ids) | `All -> `All in
+  Utils.fold_to_get_list
+    (Group_sql.Fold.collection_source_names_for db ~actor_id ~item_ids: group_ids)
+    (fun k ~item_id -> collection_sql_to_name ~k: (k @@ Group_id.unsafe_of_any item_id))
 
 let get_row_for ids : (Group_id.t -> Group_row.t option) Lwt.t =
   Connection.with_ @@ fun db ->
@@ -15,7 +22,12 @@ let get_row id =
   (fun f -> f id) <$> get_row_for [id]
 
 let get_members_for db group_ids =
-  Utils.fold_to_get_list (Group_sql.Fold.get_members_for db ~group_ids) (fun k ~group_id -> user_sql_to_row ~k: (k group_id))
+  Utils.fold_to_get_list
+    (Group_sql.Fold.get_members_for db ~group_ids)
+    (fun k ~group_id ->
+      user_sql_to_row
+        ~k: (k group_id)
+    )
 
 let get_view id : Group_view.t option Lwt.t =
   Connection.with_ @@ fun db ->

@@ -12,8 +12,13 @@ module Make (Tag : Tag) = struct
   (* For URI serialisation *)
   let to_string = Id.to_string
   let of_string = Id.of_string
+
+  (* Slightly better than pure [Id.unsafe_coerce] *)
+  let unsafe_to_any : t -> _ Id.t = Id.unsafe_coerce
+  let unsafe_of_any : _ Id.t -> t = Id.unsafe_coerce
 end
 
+module Untagged_id = Make(Untagged)
 module User_id = Make(User_tag)
 module Group_id = Make(Group_tag)
 module Person_id = Make(Person_tag)
@@ -31,10 +36,10 @@ module Principal_id = struct
   ]
   [@@deriving eq, yojson, variants, show {with_path = false}]
 
-  let of_untagged : Principal_type.t -> Untagged.t Id.t -> t = fun type_ id ->
+  let of_untagged : Principal_type.t -> Untagged_id.t -> t = fun type_ id ->
     match type_ with
-    | `User -> `User (Id.unsafe_coerce id)
-    | `Group -> `Group (Id.unsafe_coerce id)
+    | `User -> `User (User_id.unsafe_of_any id)
+    | `Group -> `Group (Group_id.unsafe_of_any id)
 end
 
 module Resource_id = struct
@@ -49,15 +54,15 @@ module Resource_id = struct
   ]
   [@@deriving eq, yojson, variants, show {with_path = false}]
 
-  let of_untagged : Resource_type.t -> Untagged.t Id.t -> t = fun type_ id ->
+  let of_untagged : Resource_type.t -> Untagged_id.t -> t = fun type_ id ->
     match type_ with
-    | `Person -> `Person (Id.unsafe_coerce id)
-    | `Dance -> `Dance (Id.unsafe_coerce id)
-    | `Tune -> `Tune (Id.unsafe_coerce id)
-    | `Version -> `Version (Id.unsafe_coerce id)
-    | `Set -> `Set (Id.unsafe_coerce id)
-    | `Book -> `Book (Id.unsafe_coerce id)
-    | `Collection -> `Collection (Id.unsafe_coerce id)
+    | `Person -> `Person (Person_id.unsafe_of_any id)
+    | `Dance -> `Dance (Dance_id.unsafe_of_any id)
+    | `Tune -> `Tune (Tune_id.unsafe_of_any id)
+    | `Version -> `Version (Version_id.unsafe_of_any id)
+    | `Set -> `Set (Set_id.unsafe_of_any id)
+    | `Book -> `Book (Book_id.unsafe_of_any id)
+    | `Collection -> `Collection (Collection_id.unsafe_of_any id)
 end
 
 module Entity_id = struct
@@ -65,28 +70,28 @@ module Entity_id = struct
     [Principal_id.t | Resource_id.t]
   [@@deriving eq, yojson, show {with_path = false}]
 
-  let to_untagged : [< t] -> Untagged.t Id.t = function
-    | `User x -> Id.unsafe_coerce x
-    | `Group x -> Id.unsafe_coerce x
-    | `Person x -> Id.unsafe_coerce x
-    | `Dance x -> Id.unsafe_coerce x
-    | `Tune x -> Id.unsafe_coerce x
-    | `Version x -> Id.unsafe_coerce x
-    | `Set x -> Id.unsafe_coerce x
-    | `Book x -> Id.unsafe_coerce x
-    | `Collection x -> Id.unsafe_coerce x
+  let to_untagged : [< t] -> Untagged_id.t = function
+    | `User x -> User_id.unsafe_to_any x
+    | `Group x -> Group_id.unsafe_to_any x
+    | `Person x -> Person_id.unsafe_to_any x
+    | `Dance x -> Dance_id.unsafe_to_any x
+    | `Tune x -> Tune_id.unsafe_to_any x
+    | `Version x -> Version_id.unsafe_to_any x
+    | `Set x -> Set_id.unsafe_to_any x
+    | `Book x -> Book_id.unsafe_to_any x
+    | `Collection x -> Collection_id.unsafe_to_any x
 
-  let of_untagged : Entity_type.t -> Untagged.t Id.t -> t = fun type_ id ->
+  let of_untagged : Entity_type.t -> Untagged_id.t -> t = fun type_ id ->
     match type_ with
-    | `User -> `User (Id.unsafe_coerce id)
-    | `Group -> `Group (Id.unsafe_coerce id)
-    | `Person -> `Person (Id.unsafe_coerce id)
-    | `Dance -> `Dance (Id.unsafe_coerce id)
-    | `Tune -> `Tune (Id.unsafe_coerce id)
-    | `Version -> `Version (Id.unsafe_coerce id)
-    | `Set -> `Set (Id.unsafe_coerce id)
-    | `Book -> `Book (Id.unsafe_coerce id)
-    | `Collection -> `Collection (Id.unsafe_coerce id)
+    | `User -> `User (User_id.unsafe_of_any id)
+    | `Group -> `Group (Group_id.unsafe_of_any id)
+    | `Person -> `Person (Person_id.unsafe_of_any id)
+    | `Dance -> `Dance (Dance_id.unsafe_of_any id)
+    | `Tune -> `Tune (Tune_id.unsafe_of_any id)
+    | `Version -> `Version (Version_id.unsafe_of_any id)
+    | `Set -> `Set (Set_id.unsafe_of_any id)
+    | `Book -> `Book (Book_id.unsafe_of_any id)
+    | `Collection -> `Collection (Collection_id.unsafe_of_any id)
 
   let classify : [< t] -> (Resource_id.t, Principal_id.t) resource_or_principal = function
     | #Principal_id.t as p -> Principal p

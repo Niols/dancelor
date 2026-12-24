@@ -178,3 +178,10 @@ SELECT
 FROM "groups"
 JOIN "group_members" ON "group_members"."group_id" = "groups"."id"
 WHERE @user_ids { One_of { "member_id" IN @user_ids } | All { TRUE } };
+
+-- @collection_source_names_for_groups_of
+WITH "collection_source_names" AS &collection_source_names
+SELECT "collection_source_names".*
+FROM "collection_source_names"
+JOIN "group_members" ON "group_members"."group_id" = "collection_source_names"."item_id"
+WHERE @user_ids { One_of { "member_id" IN @user_ids } | All { TRUE } };

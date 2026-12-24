@@ -12,7 +12,7 @@ end
 
 type (_, _, _) t =
   | Principal_row : (Principal_id.t -> 'w, 'w, Principal_row.t) t
-  | Resource_type : (Untagged.t Id.t -> 'w, 'w, Resource_type.t) t
+  | Resource_type : (Untagged_id.t -> 'w, 'w, Resource_type.t) t
   | Resource_rows : (Resource_id.t list -> 'w, 'w, Resource_row.t list) t
   | Entity_row : (Entity_id.t -> 'w, 'w, Entity_row.t) t
   | Newest_resources : (int -> 'w, 'w, Resource_row.t list) t
@@ -20,9 +20,9 @@ type (_, _, _) t =
   | Search_resources : (Slice.t -> Resource_query.t -> 'w, 'w, Resource_row.t Search_result.t) t
   | Search_resources_context_5_10 : (Resource_query.t -> Resource_id.t -> 'w, 'w, Resource_id.t Search_context_result.t) t
   | Search_entities : (Slice.t -> Entity_query.t -> 'w, 'w, Entity_row.t Search_result.t) t
-  | Get_permissions : (Untagged.t Id.t -> 'w, 'w, Permissions_form.t) t
-  | Set_permissions : (Untagged.t Id.t -> Permissions_form.t -> 'w, 'w, unit) t
-  | Add_to_collection : (Untagged.t Id.t -> Collection_id.t -> 'w, 'w, Add_to_collection_response.t) t
+  | Get_permissions : (Untagged_id.t -> 'w, 'w, Permissions_form.t) t
+  | Set_permissions : (Untagged_id.t -> Permissions_form.t -> 'w, 'w, unit) t
+  | Add_to_collection : (Untagged_id.t -> Collection_id.t -> 'w, 'w, Add_to_collection_response.t) t
 [@@deriving madge]
 
 let route : type a w r. (a, w, r) t -> (a, w, r) route =

@@ -80,7 +80,7 @@ type (_, _, _) admin =
 type (_, _, _) t =
   | Index : ('w, 'w, Void.t) t
   | Explore : (string -> int -> 'w, 'w, Void.t) t
-  | Entity : (Untagged.t Id.t -> 'w, 'w, Void.t) t
+  | Entity : (Untagged_id.t -> 'w, 'w, Void.t) t
   (* lifted endpoints *)
   | Person : ('a, 'w, 'r) person -> ('a, 'w, 'r) t
   | Dance : ('a, 'w, 'r) dance -> ('a, 'w, 'r) t

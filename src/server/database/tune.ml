@@ -8,6 +8,12 @@ open Form_to_sql
 
 module Tune_sql = Tune_sql.Sqlgg(Sqlgg_postgresql)
 
+let collection_source_names_for db ~actor_id tune_ids =
+  let tune_ids = match tune_ids with `One_of ids -> `One_of (List.map Tune_id.unsafe_to_any ids) | `All -> `All in
+  Utils.fold_to_get_list
+    (Tune_sql.Fold.collection_source_names_for db ~actor_id ~item_ids: tune_ids)
+    (fun k ~item_id -> collection_sql_to_name ~k: (k @@ Tune_id.unsafe_of_any item_id))
+
 let get_extra_names_for db tune_ids =
   Utils.fold_to_get_list (Tune_sql.Fold.get_extra_names_for db ~tune_ids) (fun k ~tune_id ~extra_name -> k tune_id extra_name)
 

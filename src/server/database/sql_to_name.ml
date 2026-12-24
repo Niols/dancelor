@@ -20,3 +20,6 @@ let book_sql_to_name ~id ~name ~short_name ~(k : Book_name.t -> 'w) : 'w =
 
 let source_sql_to_book_name_with_details ~id ~name ~short_name ~display_name ~(k : Source_names.book_name_with_details -> 'w) : 'w =
   k {name = {id; name; short_name}; display_name}
+
+let collection_sql_to_name ~id ~name ~short_name ~(k : Collection_name.t -> 'w) : 'w =
+  k {id; name; short_name}

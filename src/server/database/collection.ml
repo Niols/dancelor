@@ -1,11 +1,18 @@
 open Nes
 open Dancelor_common
+open Sql_to_name
 open Sql_to_row
 open Sql_to_view
 open Sql_to_form
 open Form_to_sql
 
 module Collection_sql = Collection_sql.Sqlgg(Sqlgg_postgresql)
+
+let subcollection_source_names_for db ~actor_id collection_ids =
+  let collection_ids = match collection_ids with `One_of ids -> `One_of (List.map Collection_id.unsafe_to_any ids) | `All -> `All in
+  Utils.fold_to_get_list
+    (Collection_sql.Fold.collection_source_names_for db ~actor_id ~item_ids: collection_ids)
+    (fun k ~item_id -> collection_sql_to_name ~k: (k @@ Collection_id.unsafe_of_any item_id))
 
 let get_row_for ~actor_id ids : (Collection_id.t -> Collection_row.t option) Lwt.t =
   Connection.with_ @@ fun db ->

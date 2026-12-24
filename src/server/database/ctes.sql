@@ -196,6 +196,15 @@ SELECT
 FROM "collections"
 JOIN "entities" USING ("id");
 
+-- @collection_names | include: reuse
+WITH "collection_ids" AS &collection_ids
+SELECT
+    "id",
+    "name",
+    "short_name"
+FROM "collection_ids"
+JOIN "collections" USING ("id");
+
 -- @collection_rows | include: reuse
 WITH "collection_ids" AS &collection_ids
 SELECT
@@ -229,6 +238,30 @@ SELECT
     "tunes"."name"
 FROM "versions"
 JOIN "tunes" ON "tunes"."id" = "versions"."tune_id";
+
+-- @collection_sources | include: reuse
+WITH "viewable_entities" AS &viewable_entities
+SELECT
+    "item_id",
+    "collection_id"
+FROM "collection_items"
+JOIN "viewable_entities" ON "viewable_entities"."id" = "collection_items"."collection_id";
+
+-- @collection_source_names | include: reuse
+WITH
+    "collection_sources" AS &collection_sources,
+    "collection_names" AS &collection_names
+SELECT
+    "item_id",
+    "collection_names".*
+FROM "collection_sources"
+JOIN "collection_names" ON "collection_names"."id" = "collection_sources"."collection_id";
+
+-- @collection_source_names_for
+WITH "collection_source_names" AS &collection_source_names
+SELECT *
+FROM "collection_source_names"
+WHERE @item_ids { One_of { "item_id" IN @item_ids } | All { TRUE } };
 
 -- @version_book_sources | include: reuse
 WITH "viewable_entities" AS &viewable_entities

@@ -338,7 +338,7 @@ let set_permissions env id {Permissions_form.entity_is_public; actor_roles} =
   );%lwt
   Database.Entity.set_actor_roles db id actor_roles
 
-let add_to_collection env (item_id : Untagged.t Id.t) (collection_id : Collection_id.t) =
+let add_to_collection env (item_id : Untagged_id.t) (collection_id : Collection_id.t) =
   (* FIXME: make all the database endpoints take the database such that
      endpoints like this one can share a transaction *)
   let%lwt item_type = entity_type env item_id in

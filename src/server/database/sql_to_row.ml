@@ -2,29 +2,79 @@ open Nes
 open Dancelor_common
 open Sql_to_name
 
-let person_sql_to_row = person_sql_to_name
-
-let person_sql_to_tune_composer ~id ~name ~details ~(k : Tune_form.composer -> 'w) : 'w =
+let user_sql_to_row
+    ~id
+    ~collection_sources
+    ~username
+    ~full_name
+    ~(k : User_row.t -> 'w)
+    : 'w
+  =
   k {
-    composer = {id; name};
+    id;
+    username = Username.of_string_exn username;
+    full_name;
+    sources = {collections = collection_sources};
+  }
+
+let group_sql_to_row
+    ~id
+    ~collection_sources
+    ~name
+    ~(k : Group_row.t -> 'w)
+    : 'w
+  =
+  k {
+    id;
+    name;
+    sources = {collections = collection_sources};
+  }
+
+let person_sql_to_row ~id ~collection_sources ~name ~(k : Person_row.t -> 'w) : 'w =
+  k {id; name; sources = {collections = collection_sources}}
+
+let person_sql_to_tune_composer ~id ~collection_sources ~name ~details ~(k : Tune_form.composer -> 'w) : 'w =
+  k {
+    composer = {
+      id;
+      name;
+      sources = {collections = collection_sources};
+    };
     details = Option.map NEString.of_string_exn details;
   }
 
-let dance_sql_to_row ~id ~book_sources ~name ~kind ~devisers ~disambiguation ~(k : Dance_row.t -> 'w) : 'w =
+let dance_sql_to_row
+    ~id
+    ~collection_sources
+    ~book_sources
+    ~name
+    ~kind
+    ~devisers
+    ~disambiguation
+    ~(k : Dance_row.t -> 'w)
+    : 'w
+  =
   k {
     id;
     name;
     kind = Kind.Dance.of_string kind;
     devisers;
     disambiguation;
-    sources = {books = book_sources};
+    sources = {collections = collection_sources; books = book_sources};
   }
 
-let tune_sql_to_row ~id ~name ~kind ~composers ~(k : Tune_row.t -> 'w) : 'w =
-  k {id; name; kind; composers}
+let tune_sql_to_row ~id ~collection_sources ~name ~kind ~composers ~(k : Tune_row.t -> 'w) : 'w =
+  k {
+    id;
+    name;
+    kind;
+    composers;
+    sources = {collections = collection_sources};
+  }
 
 let version_sql_to_row
     ~id
+    ~collection_sources
     ~book_sources
     ~arrangers
     ~tune_composers
@@ -32,6 +82,7 @@ let version_sql_to_row
     ~monolithic_bars
     ~monolithic_or_default_structure
     ~tune_id
+    ~tune_collection_sources
     ~tune_name
     ~tune_kind
     ~(k : Version_row.t -> 'w)
@@ -50,8 +101,18 @@ let version_sql_to_row
   in
   k {
     id;
-    tune = tune_sql_to_row ~id: tune_id ~name: tune_name ~kind: tune_kind ~composers: tune_composers ~k: Fun.id;
-    sources = {books = book_sources};
+    tune =
+    tune_sql_to_row
+      ~id: tune_id
+      ~collection_sources: tune_collection_sources
+      ~name: tune_name
+      ~kind: tune_kind
+      ~composers: tune_composers
+      ~k: Fun.id;
+    sources = {
+      collections = collection_sources;
+      books = book_sources;
+    };
     disambiguation;
     arrangers;
     content;
@@ -85,6 +146,7 @@ let set_sql_to_row
     ~actor_group_id
     ~actor_group_name
     ~actor_is_omniscient_administrator
+    ~collection_sources
     ~book_sources
     ~name
     ~kind
@@ -100,7 +162,10 @@ let set_sql_to_row
     conceptors;
     tunes;
     permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
-    sources = {books = book_sources};
+    sources = {
+      collections = collection_sources;
+      books = book_sources;
+    };
   }
 
 let book_sql_to_row
@@ -110,6 +175,7 @@ let book_sql_to_row
     ~actor_group_id
     ~actor_group_name
     ~actor_is_omniscient_administrator
+    ~collection_sources
     ~name
     ~short_name
     ~date
@@ -124,6 +190,7 @@ let book_sql_to_row
     date = Option.map (Option.get % Partial_date.from_string) date;
     authors;
     permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
+    sources = {collections = collection_sources};
   }
 
 let collection_sql_to_row
@@ -133,6 +200,7 @@ let collection_sql_to_row
     ~actor_group_id
     ~actor_group_name
     ~actor_is_omniscient_administrator
+    ~collection_sources
     ~name
     ~short_name
     ~(k : Collection_row.t -> 'w)
@@ -143,20 +211,5 @@ let collection_sql_to_row
     name;
     short_name;
     permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
+    sources = {collections = collection_sources};
   }
-
-let user_sql_to_row
-    ~id
-    ~username
-    ~full_name
-    ~(k : User_row.t -> 'w)
-    : 'w
-  =
-  k {
-    id;
-    username = Username.of_string_exn username;
-    full_name;
-  }
-
-let group_sql_to_row ~id ~name ~(k : Group_row.t -> 'w) : 'w =
-  k {id; name}

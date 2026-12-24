@@ -237,6 +237,15 @@ FROM "versions"
 JOIN "version_arrangers" USING ("version_id")
 JOIN "persons" ON "version_arrangers"."arranger_id" = "persons"."id";
 
+-- @collection_source_names_for_versions_of
+WITH "collection_source_names" AS &collection_source_names
+SELECT DISTINCT
+    "version_id",
+    "collection_source_names".*
+FROM "collection_source_names"
+JOIN "set_content_items" ON "set_content_items"."version_id" = "collection_source_names"."item_id"
+WHERE @set_ids { One_of { "set_id" IN @set_ids } | All { TRUE } };
+
 -- @book_source_names_for
 WITH
     "set_book_sources" AS &set_book_sources,

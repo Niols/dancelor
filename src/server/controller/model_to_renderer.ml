@@ -8,11 +8,17 @@ open Dancelor_common
 
 module Log = (val Logs.src_log @@ Logs.Src.create "server.controller.model_to_renderer": Logs.LOG)
 
-let format_persons_list =
+let format_person_name_list =
+  List.map Person_name.name
+
+let format_person_names =
+  String.concat ", " ~last: " and " % format_person_name_list
+
+let format_person_row_list =
   List.map Person_row.name
 
-let format_persons =
-  String.concat ", " ~last: " and " % format_persons_list
+let format_person_rows =
+  String.concat ", " ~last: " and " % format_person_row_list
 
 let version_to_lilypond_content ~version_params version =
   let {Version_form.tune = {kind; _}; key; content; _} = version in
@@ -69,7 +75,7 @@ let version_to_renderer_tune ?(version_params = Version_parameters.none) version
   let slug = NesSlug.to_string @@ NesSlug.of_string name in
   let composer =
     Option.fold
-      ~none: (format_persons composers)
+      ~none: (format_person_names composers)
       ~some: NEString.to_string
       (Version_parameters.display_composer version_params)
   in
@@ -122,9 +128,9 @@ let set_to_renderer_set ~actor_id (set : Set_form.t) set_params : (Renderer.set 
       lwt @@
         match Set_parameters.display_conceptor set_params, set.conceptors with
         | None, [] -> ""
-        | None, _ -> "Set by " ^ format_persons set.conceptors
+        | None, _ -> "Set by " ^ format_person_rows set.conceptors
         | Some conceptor, [] -> NEString.to_string conceptor
-        | Some conceptor, _ -> NEString.to_string conceptor ^ ", set by " ^ format_persons set.conceptors
+        | Some conceptor, _ -> NEString.to_string conceptor ^ ", set by " ^ format_person_rows set.conceptors
     in
     let kind =
       let none = Kind.Dance.to_pretty_string set.kind in
@@ -151,7 +157,7 @@ let set_to_renderer_set ~actor_id (set : Set_form.t) set_params : (Renderer.set 
       | None -> ["Medley"]
       | Some (n, bars, base) -> [Kind.Base.to_long_string ~capitalised: true base; spf "%dx%d" n bars]
     in
-      {Renderer.title = name; authors = format_persons_list set.conceptors; subjects}
+      {Renderer.title = name; authors = format_person_row_list set.conceptors; subjects}
   in
   lwt (renderer_set, pdf_metadata)
 
@@ -204,7 +210,7 @@ let page_to_renderer_page ~actor_id (page : Book_form.page) book_params : (Rende
           NEString.of_string_exn @@
             match dance.devisers with
             | [] -> " "
-            | _ -> "Dance by " ^ format_persons dance.devisers
+            | _ -> "Dance by " ^ format_person_rows dance.devisers
         in
         let display_kind =
           NEString.of_string_exn @@
@@ -259,13 +265,13 @@ let book_to_renderer_book ~actor_id (book : Book_form.t) book_params : (Renderer
   let name = NEString.to_string book.name in
   let%lwt renderer_book =
     let slug = NesSlug.(to_string % of_string) name in
-    let editor = format_persons book.authors in
+    let editor = format_person_rows book.authors in
     let%lwt contents = Lwt_list.map_s (fun page -> fst <$> page_to_renderer_page ~actor_id page book_params) book.contents in
     let simple = Option.value ~default: false @@ Book_parameters.simple book_params in
     lwt {Renderer.slug; name; editor; contents; simple}
   in
   let pdf_metadata =
-    {Renderer.title = name; authors = format_persons_list book.authors; subjects = []}
+    {Renderer.title = name; authors = format_person_row_list book.authors; subjects = []}
   in
   lwt (renderer_book, pdf_metadata)
 
