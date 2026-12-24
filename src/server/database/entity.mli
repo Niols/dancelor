@@ -26,7 +26,7 @@ val get_newest_resources : Connection.t -> actor_id: User_id.t option -> limit: 
 
 val get_permission : Connection.t -> actor_id: User_id.t option -> 'tag Id.t -> Permission.t option Lwt.t
 
-val get_actor_roles : Connection.t -> 'tag Id.t -> (Principal_row.t * Permission.actor_role) list Lwt.t
+val get_actor_roles : Connection.t -> actor_id: User_id.t option -> 'tag Id.t -> (Principal_row.t * Permission.actor_role) list Lwt.t
 
 val set_is_public : Connection.t -> 'tag Id.t -> bool -> unit Lwt.t
 

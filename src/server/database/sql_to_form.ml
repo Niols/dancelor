@@ -27,9 +27,24 @@ let dance_sql_to_form ~id ~name ~extra_names ~kind ~devisers ~tunes ~scddb_id ~d
     };
   }
 
-let person_sql_to_tune_form_composer ~id ~name ~details ~(k : Tune_form.composer -> 'w) : 'w =
-  k {
-    composer = {id; name};
+let person_sql_to_tune_form_composer
+    ~id
+    ~name
+    ~details
+    ~(k :
+      (collections_for: (Person_id.t -> Collection_name.t list) ->
+      Tune_form.composer) ->
+      'w
+    )
+    : 'w
+  =
+  k @@ fun ~collections_for ->
+  {
+    composer = {
+      id;
+      name;
+      sources = collections_for id;
+    };
     details = Option.map NEString.of_string_exn details;
   }
 
@@ -64,6 +79,7 @@ let version_sql_to_form
     ~(k :
       (composers_for: (Tune_id.t -> Person_name.t list) ->
       arrangers_for: (Version_id.t -> Person_row.t list) ->
+      tune_collections_for: (Tune_id.t -> Collection_name.t list) ->
       (Version_id.t, Version_form.t) With_id.t) ->
       'w
     )
@@ -93,11 +109,11 @@ let version_sql_to_form
     ~name
     ~kind
     ~k: (fun tune_row ->
-      k (fun ~composers_for ~arrangers_for ->
+      k (fun ~composers_for ~arrangers_for ~tune_collections_for ->
         {
           id;
           form = {
-            tune = tune_row ~composers_for;
+            tune = tune_row ~composers_for ~collections_for: tune_collections_for;
             key = Music.Key.of_string key;
             remark = Option.map NEString.of_string_exn remark;
             disambiguation = Option.map NEString.of_string_exn disambiguation;

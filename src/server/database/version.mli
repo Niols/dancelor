@@ -17,4 +17,4 @@ val delete : Connection.t -> Version_id.t -> unit Lwt.t
 val unsafe_get_all_forms : Connection.t -> (Version_id.t, Version_form.t) With_id.t list Lwt.t
 
 val arranger_names_for : Connection.t -> Version_id.t list -> (Version_id.t -> Person_name.t list) Lwt.t
-val arranger_rows_for : Connection.t -> Version_id.t list -> (Version_id.t -> Person_row.t list) Lwt.t
+val arranger_rows_for : Connection.t -> actor_id: User_id.t option -> Version_id.t list -> (Version_id.t -> Person_row.t list) Lwt.t

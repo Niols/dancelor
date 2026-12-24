@@ -218,6 +218,24 @@ SELECT
 FROM "collections"
 JOIN "entities" USING ("id");
 
+-- @collection_names | include: reuse
+WITH "collection_ids" AS &collection_ids
+SELECT
+    "collection_ids".*,
+    "name",
+    "short_name"
+FROM "collection_ids"
+JOIN "collections" USING ("id");
+
+-- @collection_names | include: reuse
+WITH "collection_ids" AS &collection_ids
+SELECT
+    "id",
+    "name",
+    "short_name"
+FROM "collection_ids"
+JOIN "collections" USING ("id");
+
 -- @collection_rows | include: reuse
 WITH "collection_ids" AS &collection_ids
 SELECT

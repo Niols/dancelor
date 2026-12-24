@@ -23,6 +23,15 @@ let several' f versions =
   |> List.flatten
   |> span
 
+let collection_short_name ?(link = true) ?in_search (collection : Collection_name.t) =
+  let short_name = Option.value collection.short_name ~default: collection.name in
+  if link then
+    a
+      ~a: [R.a_href @@ S.map (fun in_search -> Endpoints.Page.href_collection ?in_search collection.id) (switch_signal_option in_search)]
+      [txt short_name]
+  else
+    txt short_name
+
 let book_short_name ?(link = true) ?in_search (book : Book_name.t) =
   let short_name = Option.value book.short_name ~default: book.name in
   if link then
@@ -32,19 +41,19 @@ let book_short_name ?(link = true) ?in_search (book : Book_name.t) =
   else
     txt short_name
 
-let disambiguation_and_sources ?links (disambiguation : string option) (sources : Source_names.t) =
+let disambiguation_and_sources_gen ?links (disambiguation : string option) (collections : Collection_name.t list) (books : Book_name.t list) =
   let sources_block =
-    match (* sources.sources, *) sources.books with
-    | [] -> []
-    | books ->
+    match collections, books with
+    | [], [] -> []
+    | collections, books ->
       List.flatten [
         [txt " (in "];
         List.interspersei
           (fun _ -> txt ", ")
           ~last: (fun _ -> txt " and ")
           (
-            (* List.map (Source.short_name ?link: links) sources @ *)
-            List.map (book_short_name ?link: links) books
+            List.map (collection_short_name ?link: links) collections @
+              List.map (book_short_name ?link: links) books
           );
         [txt ")"];
       ]
@@ -60,6 +69,12 @@ let disambiguation_and_sources ?links (disambiguation : string option) (sources 
     details disambiguation_block;
   ]
 
+let disambiguation_and_sources ?links disambiguation (collections : Source_names.collections) =
+  disambiguation_and_sources_gen ?links disambiguation collections []
+
+let disambiguation_and_sources' ?links disambiguation (sources : Source_names.collections_and_books) =
+  disambiguation_and_sources_gen ?links disambiguation sources.collections sources.books
+
 module Person = struct
   let name ?(link = true) ?in_search (person : Person_name.t) =
     if link then
@@ -70,6 +85,9 @@ module Person = struct
       txt person.name
 
   let name_row ?link ?in_search row = name ?link ?in_search (Person_row.to_name row)
+
+  let name_disambiguation_and_sources ?links ?in_search row =
+    name_row ?link: links ?in_search row :: disambiguation_and_sources ?links None row.sources
 
   let names ?(short = false) ?links (persons : Person_name.t list) =
     let persons = List.map (name ?link: links) persons in
@@ -104,7 +122,7 @@ module Dance = struct
   let name_row ?link ?in_search dance = name ?link ?in_search (Dance_row.to_name dance)
 
   let name_disambiguation_and_sources ?links ?in_search (dance : Dance_row.t) =
-    name_row ?link: links ?in_search dance :: disambiguation_and_sources ?links dance.disambiguation dance.sources
+    name_row ?link: links ?in_search dance :: disambiguation_and_sources' ?links dance.disambiguation dance.sources
 
   let aka (dance : Dance_view.t) =
     match dance.extra_names with
@@ -128,6 +146,9 @@ module Tune = struct
       txt tune.name
 
   let name_row ?link ?in_search (tune : Tune_row.t) = name ?link ?in_search {id = tune.id; name = tune.name}
+
+  let name_disambiguation_and_sources ?links ?in_search (tune : Tune_row.t) =
+    name_row ?link: links ?in_search tune :: disambiguation_and_sources ?links None tune.sources
 
   let description (tune : Tune_view.t) =
     let kind = Kind.Base.to_long_string tune.kind in
@@ -161,7 +182,7 @@ module Version = struct
   let names ?link versions = several (name ?link) versions
 
   let name_disambiguation_and_sources ?links ?in_search ?in_set (version : Version_row.t) =
-    name_row ?link: links ?in_search ?in_set version :: disambiguation_and_sources ?links version.disambiguation version.sources
+    name_row ?link: links ?in_search ?in_set version :: disambiguation_and_sources' ?links version.disambiguation version.sources
 
   let composer_and_arranger ?(short = false) ?links (version : Version_row.t) =
     Person.names ?links ~short version.tune.composers @
@@ -226,7 +247,7 @@ module Set = struct
       txt set.name
 
   let name_disambiguation_and_sources ?links ?in_search (set : Set_row.t) =
-    name_row ?link: links ?in_search set :: disambiguation_and_sources ?links None set.sources
+    name_row ?link: links ?in_search set :: disambiguation_and_sources' ?links None set.sources
 
   let tunes ?links (set : Set_row.t) =
     set.versions
@@ -251,6 +272,9 @@ module Book = struct
         [txt book.name]
     else
       txt book.name
+
+  let name_disambiguation_and_sources ?links ?in_search (book : Book_row.t) =
+    name_row ?link: links ?in_search book :: disambiguation_and_sources ?links None book.sources
 
   let date_and_editors (book : Book_view.t) =
     let date =
@@ -282,6 +306,9 @@ module Collection = struct
         [txt collection.name]
     else
       txt collection.name
+
+  let name_disambiguation_and_sources ?links ?in_search (collection : Collection_row.t) =
+    name_row ?link: links ?in_search collection :: disambiguation_and_sources ?links None collection.sources
 end
 
 module User = struct
@@ -292,6 +319,9 @@ module User = struct
         [txt user.username]
     else
       txt user.username
+
+  let username_disambiguation_and_sources ?links (user : User_row.t) =
+    username ?link: links (User_row.to_name user) :: disambiguation_and_sources ?links None user.sources
 end
 
 module Group = struct
@@ -302,4 +332,7 @@ module Group = struct
         [txt group.name]
     else
       txt group.name
+
+  let name_disambiguation_and_sources ?links (group : Group_row.t) =
+    name ?link: links (Group_row.to_name group) :: disambiguation_and_sources ?links None group.sources
 end

@@ -75,6 +75,7 @@ let of_yojson' = function
 let of_yojson _ = of_yojson'
 
 let unsafe_coerce = Fun.id
+let unsafe_coerce_list = Fun.id
 
 let equal' = (=)
 let equal _ = equal'

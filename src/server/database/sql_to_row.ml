@@ -6,28 +6,54 @@ let user_sql_to_row
     ~id
     ~username
     ~full_name
-    ~(k : User_row.t -> 'w)
+    ~(k :
+      (collections_for: (User_id.t -> Collection_name.t list) ->
+      User_row.t) ->
+      'w
+    )
     : 'w
   =
-  k {
+  k @@ fun ~collections_for ->
+  {
     id;
     username = Username.of_string_exn username;
     full_name;
+    sources = collections_for id;
   }
 
 let group_sql_to_row
     ~id
     ~name
-    ~(k : Group_row.t -> 'w)
+    ~(k :
+      (collections_for: (Group_id.t -> Collection_name.t list) ->
+      Group_row.t) ->
+      'w
+    )
     : 'w
   =
-  k {
+  k @@ fun ~collections_for ->
+  {
     id;
     name;
+    sources = collections_for id;
   }
 
-let person_sql_to_row ~id ~name ~(k : Person_row.t -> 'w) : 'w =
-  k {id; name}
+let person_sql_to_row
+    ~id
+    ~name
+    ~(k :
+      (collections_for: (Person_id.t -> Collection_name.t list) ->
+      Person_row.t) ->
+      'w
+    )
+    : 'w
+  =
+  k @@ fun ~collections_for ->
+  {
+    id;
+    name;
+    sources = collections_for id;
+  }
 
 let dance_sql_to_row
     ~id
@@ -37,12 +63,13 @@ let dance_sql_to_row
     ~(k :
       (devisers_for: (Dance_id.t -> Person_name.t list) ->
       book_sources_for: (Dance_id.t -> Book_name.t list) ->
+      collections_for: (Dance_id.t -> Collection_name.t list) ->
       Dance_row.t) ->
       'w
     )
     : 'w
   =
-  k @@ fun ~devisers_for ~book_sources_for ->
+  k @@ fun ~devisers_for ~book_sources_for ~collections_for ->
   {
     id;
     name;
@@ -50,6 +77,7 @@ let dance_sql_to_row
     devisers = devisers_for id;
     disambiguation;
     sources = {
+      collections = collections_for id;
       books = book_sources_for id;
     };
   }
@@ -60,17 +88,19 @@ let tune_sql_to_row
     ~kind
     ~(k :
       (composers_for: (Tune_id.t -> Person_name.t list) ->
+      collections_for: (Tune_id.t -> Collection_name.t list) ->
       Tune_row.t) ->
       'w
     )
     : 'w
   =
-  k (fun ~composers_for ->
+  k (fun ~composers_for ~collections_for ->
     {
       id;
       name;
       kind;
       composers = composers_for id;
+      sources = collections_for id;
     }
   )
 
@@ -86,6 +116,8 @@ let version_sql_to_row
       (composers_for: (Tune_id.t -> Person_name.t list) ->
       arrangers_for: (Version_id.t -> Person_name.t list) ->
       book_sources_for: (Version_id.t -> Book_name.t list) ->
+      collections_for: (Version_id.t -> Collection_name.t list) ->
+      tune_collections_for: (Tune_id.t -> Collection_name.t list) ->
       Version_row.t) ->
       'w
     )
@@ -107,11 +139,12 @@ let version_sql_to_row
     ~name
     ~kind
     ~k: (fun tune_row ->
-      k (fun ~composers_for ~arrangers_for ~book_sources_for ->
+      k (fun ~composers_for ~arrangers_for ~book_sources_for ~collections_for ~tune_collections_for ->
         {
           id;
-          tune = tune_row ~composers_for;
+          tune = tune_row ~composers_for ~collections_for: tune_collections_for;
           sources = {
+            collections = collections_for id;
             books = book_sources_for id;
           };
           disambiguation;
@@ -153,6 +186,7 @@ let set_sql_to_row
     ~kind
     ~(k :
       (book_sources_for: (Set_id.t -> Book_name.t list) ->
+      collections_for: (Set_id.t -> Collection_name.t list) ->
       conceptors_for: (Set_id.t -> Person_name.t list) ->
       versions_for: (Set_id.t -> Version_name.t list) ->
       Set_row.t) ->
@@ -160,7 +194,7 @@ let set_sql_to_row
     )
     : 'w
   =
-  k @@ fun ~book_sources_for ~conceptors_for ~versions_for ->
+  k @@ fun ~book_sources_for ~collections_for ~conceptors_for ~versions_for ->
   {
     id;
     name;
@@ -169,6 +203,7 @@ let set_sql_to_row
     versions = versions_for id;
     permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
     sources = {
+      collections = collections_for id;
       books = book_sources_for id;
     };
   }
@@ -185,12 +220,13 @@ let book_sql_to_row
     ~date
     ~(k :
       (authors_for: (Book_id.t -> Person_name.t list) ->
+      collections_for: (Book_id.t -> Collection_name.t list) ->
       Book_row.t) ->
       'w
     )
     : 'w
   =
-  k @@ fun ~authors_for ->
+  k @@ fun ~authors_for ~collections_for ->
   {
     id;
     name;
@@ -198,6 +234,7 @@ let book_sql_to_row
     date = Option.map (Option.get % Partial_date.from_string) date;
     authors = authors_for id;
     permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
+    sources = collections_for id;
   }
 
 let collection_sql_to_row
@@ -209,12 +246,18 @@ let collection_sql_to_row
     ~actor_is_omniscient_administrator
     ~name
     ~short_name
-    ~(k : Collection_row.t -> 'w)
+    ~(k :
+      (collections_for: (Collection_id.t -> Collection_name.t list) ->
+      Collection_row.t) ->
+      'w
+    )
     : 'w
   =
-  k {
+  k @@ fun ~collections_for ->
+  {
     id;
     name;
     short_name;
     permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
+    sources = collections_for id;
   }

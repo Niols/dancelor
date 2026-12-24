@@ -327,9 +327,10 @@ let assert_can_edit_permissions env db id f =
       f ~entity_is_public: permission.entity_is_public
 
 let get_permissions env id =
+  let actor_id = Environment.actor_id env in
   Database.with_ ~label: __FUNCTION__ @@ fun db ->
   assert_can_edit_permissions env db id @@ fun ~entity_is_public ->
-  let%lwt actor_roles = Database.Entity.get_actor_roles db id in
+  let%lwt actor_roles = Database.Entity.get_actor_roles db ~actor_id id in
   lwt {Permissions_form.entity_is_public; actor_roles}
 
 let set_permissions env id {Permissions_form.entity_is_public; actor_roles} =
@@ -343,7 +344,7 @@ let set_permissions env id {Permissions_form.entity_is_public; actor_roles} =
   );%lwt
   Database.Entity.set_actor_roles db id actor_roles
 
-let add_to_collection env (item_id : Untagged.t Id.t) (collection_id : Collection_id.t) =
+let add_to_collection env (item_id : Untagged_id.t) (collection_id : Collection_id.t) =
   (* FIXME: make all the database endpoints take the database such that
      endpoints like this one can share a transaction *)
   let%lwt item_type = entity_type env item_id in

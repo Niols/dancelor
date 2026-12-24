@@ -14,10 +14,19 @@ let author_names_for db book_ids =
     (Book_sql.author_names_for db ~book_ids)
     (fun k ~book_id -> person_sql_to_name ~k: (k book_id))
 
-let author_rows_for db book_ids =
-  iter_to_get_list
-    (Book_sql.author_rows_for db ~book_ids)
-    (fun k ~book_id -> person_sql_to_row ~k: (k book_id))
+let author_rows_for db ~actor_id book_ids =
+  let%lwt (author_ids, authors_for) =
+    with_collector @@ fun collect_author_ids ->
+    iter_to_get_list
+      (Book_sql.author_rows_for db ~book_ids)
+      (fun k ~book_id ~id ->
+        collect_author_ids id;
+        person_sql_to_row ~id ~k: (k book_id)
+      )
+  in
+  let%lwt collections_for = collection_names_for_items db ~actor_id author_ids in
+  lwt @@ fun book_id ->
+  List.map (fun author -> author ~collections_for) (authors_for book_id)
 
 let get_content_versions_for db ~actor_id book_ids =
   let%lwt (version_ids, (tune_ids, version_rows_for)) =
@@ -73,8 +82,20 @@ let get_content_versions_for db ~actor_id book_ids =
   let%lwt composers_for = Tune.composer_names_for db tune_ids in
   let%lwt arrangers_for = Version.arranger_names_for db version_ids in
   let%lwt book_sources_for = book_source_names_for_versions db ~actor_id version_ids in
+  let%lwt collections_for = collection_names_for_items db ~actor_id version_ids in
+  let%lwt tune_collections_for = collection_names_for_items db ~actor_id tune_ids in
   lwt @@ fun book_id ->
-  List.map (Pair.map_fst @@ fun version -> version ~composers_for ~arrangers_for ~book_sources_for) (version_rows_for book_id)
+  List.map
+    (
+      Pair.map_fst @@ fun version ->
+      version
+        ~composers_for
+        ~arrangers_for
+        ~book_sources_for
+        ~collections_for
+        ~tune_collections_for
+    )
+    (version_rows_for book_id)
 
 let get_contents_for ~actor_id db book_ids =
   let%lwt content_versions_for = get_content_versions_for ~actor_id db book_ids in
@@ -174,27 +195,54 @@ let get_contents_for ~actor_id db book_ids =
   in
   let%lwt book_sources_for_dance = book_source_names_for_dances db ~actor_id dance_ids in
   let%lwt devisers_for_dance = deviser_names_for_dances db dance_ids in
+  let%lwt collections_for_dance = collection_names_for_items db ~actor_id dance_ids in
   let%lwt versions_for_set = version_names_for_sets db set_ids in
   let%lwt book_sources_for_set = book_source_names_for_sets db ~actor_id set_ids in
   let%lwt conceptors_for_set = conceptor_names_for_sets db set_ids in
+  let%lwt collections_for_set = collection_names_for_items db ~actor_id set_ids in
   lwt @@ fun book_id ->
   List.map
     (function
       | `Part title -> Book_view.Part title
       | `Dance (dance, dance_page) ->
-        let dance = dance ~devisers_for: devisers_for_dance ~book_sources_for: book_sources_for_dance in
+        let dance =
+          dance
+            ~devisers_for: devisers_for_dance
+            ~book_sources_for: book_sources_for_dance
+            ~collections_for: collections_for_dance
+        in
         Dance (
           dance,
           match dance_page with
           | `Dance_only -> Dance_only
           | `Dance_versions versions -> Dance_versions versions
           | `Dance_set (set, set_params) ->
-            let set = map_allowed (fun set -> set ~book_sources_for: book_sources_for_set ~conceptors_for: conceptors_for_set ~versions_for: versions_for_set) set in
+            let set =
+              map_allowed
+                (fun set ->
+                  set
+                    ~book_sources_for: book_sources_for_set
+                    ~collections_for: collections_for_set
+                    ~conceptors_for: conceptors_for_set
+                    ~versions_for: versions_for_set
+                )
+                set
+            in
             Dance_set (set, set_params)
         )
       | `Versions versions -> Versions versions
       | `Set (set, set_params) ->
-        let set = map_allowed (fun set -> set ~book_sources_for: book_sources_for_set ~conceptors_for: conceptors_for_set ~versions_for: versions_for_set) set in
+        let set =
+          map_allowed
+            (fun set ->
+              set
+                ~book_sources_for: book_sources_for_set
+                ~collections_for: collections_for_set
+                ~conceptors_for: conceptors_for_set
+                ~versions_for: versions_for_set
+            )
+            set
+        in
         Set (set, set_params)
     )
     (contents_for book_id)
@@ -297,27 +345,46 @@ let get_form_contents_for db ~actor_id book_ids =
   in
   let%lwt book_sources_for_dance = book_source_names_for_dances db ~actor_id dance_ids in
   let%lwt devisers_for_dance = deviser_names_for_dances db dance_ids in
+  let%lwt collections_for_dance = collection_names_for_items db ~actor_id dance_ids in
   let%lwt versions_for_set = version_names_for_sets db set_ids in
   let%lwt book_sources_for_set = book_source_names_for_sets db ~actor_id set_ids in
   let%lwt conceptors_for_set = conceptor_names_for_sets db set_ids in
+  let%lwt collections_for_set = collection_names_for_items db ~actor_id set_ids in
   lwt @@ fun book_id ->
   List.map
     (function
       | `Part title -> Book_form.Part title
       | `Dance (dance, dance_page) ->
-        let dance = dance ~devisers_for: devisers_for_dance ~book_sources_for: book_sources_for_dance in
+        let dance =
+          dance
+            ~devisers_for: devisers_for_dance
+            ~book_sources_for: book_sources_for_dance
+            ~collections_for: collections_for_dance
+        in
         Dance (
           dance,
           match dance_page with
           | `Dance_only -> Dance_only
           | `Dance_versions versions -> Dance_versions versions
           | `Dance_set (set, set_params) ->
-            let set = set ~book_sources_for: book_sources_for_set ~conceptors_for: conceptors_for_set ~versions_for: versions_for_set in
+            let set =
+              set
+                ~book_sources_for: book_sources_for_set
+                ~collections_for: collections_for_set
+                ~conceptors_for: conceptors_for_set
+                ~versions_for: versions_for_set
+            in
             Dance_set (set, set_params)
         )
       | `Versions versions -> Versions versions
       | `Set (set, set_params) ->
-        let set = set ~book_sources_for: book_sources_for_set ~conceptors_for: conceptors_for_set ~versions_for: versions_for_set in
+        let set =
+          set
+            ~book_sources_for: book_sources_for_set
+            ~collections_for: collections_for_set
+            ~conceptors_for: conceptors_for_set
+            ~versions_for: versions_for_set
+        in
         Set (set, set_params)
     )
     (contents_for book_id)
@@ -329,15 +396,17 @@ let get_row_for db ~actor_id ids : (Book_id.t -> Book_row.t option) Lwt.t =
       (fun k ~id -> book_sql_to_row ~id ~k: (k id))
   in
   let%lwt authors_for = author_names_for db ids in
-  lwt @@ fun id -> Option.map (fun row -> row ~authors_for) (row_for id)
+  let%lwt collections_for = collection_names_for_items db ~actor_id ids in
+  lwt @@ fun id -> Option.map (fun row -> row ~authors_for ~collections_for) (row_for id)
 
 let get_view db ~actor_id id : Book_view.t option Lwt.t =
   let%lwt authors = (fun f -> f id) <$> author_names_for db [id] in
+  let%lwt collections = (fun f -> f id) <$> collection_names_for_items db ~actor_id [id] in
   let%lwt contents = (fun f -> f id) <$> get_contents_for ~actor_id db [id] in
-  Book_sql.Single.get_view db ~actor_id ~id (book_sql_to_view ~authors ~contents ~k: Fun.id)
+  Book_sql.Single.get_view db ~actor_id ~id (book_sql_to_view ~authors ~collections ~contents ~k: Fun.id)
 
 let get_form db ~actor_id id : Book_form.t option Lwt.t =
-  let%lwt authors = (fun f -> f id) <$> author_rows_for db [id] in
+  let%lwt authors = (fun f -> f id) <$> author_rows_for db ~actor_id [id] in
   let%lwt contents = (fun f -> f id) <$> get_form_contents_for db ~actor_id [id] in
   Book_sql.Single.get_form
     db
@@ -372,7 +441,8 @@ let search db ~actor_id query : (Book_row.t * float) list Lwt.t =
       )
   in
   let%lwt authors_for = author_names_for db ids in
-  lwt @@ List.map (Pair.map_fst @@ fun row -> row ~authors_for) rows
+  let%lwt collections_for = collection_names_for_items db ~actor_id ids in
+  lwt @@ List.map (Pair.map_fst @@ fun row -> row ~authors_for ~collections_for) rows
 
 let update_other_tables db ~book_id ~authors ~contents =
   ignore <$> Book_sql.delete_all_authors db ~book_id;%lwt

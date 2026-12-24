@@ -1,5 +1,6 @@
 open Nes
 open Dancelor_common
+open Names
 open Sql_to_row
 open Sql_to_view
 open Sql_to_form
@@ -9,16 +10,22 @@ open Utils
 module Collection_sql = Collection_sql.Sqlgg(Sqlgg_postgresql)
 
 let get_row_for db ~actor_id ids : (Collection_id.t -> Collection_row.t option) Lwt.t =
-  iter_to_get_single
-    (Collection_sql.get_rows db ~ids ~actor_id)
-    (fun k ~id -> collection_sql_to_row ~id ~k: (k id))
+  let%lwt row_for =
+    iter_to_get_single
+      (Collection_sql.get_rows db ~ids ~actor_id)
+      (fun k ~id -> collection_sql_to_row ~id ~k: (k id))
+  in
+  let%lwt collections_for = collection_names_for_items db ~actor_id ids in
+  lwt @@ fun id ->
+  Option.map (fun row -> row ~collections_for) (row_for id)
 
 let get_view db ~actor_id id : Collection_view.t option Lwt.t =
+  let%lwt collections = (fun f -> f id) <$> collection_names_for_items db ~actor_id [id] in
   Collection_sql.Single.get_view
     db
     ~id
     ~actor_id
-    (collection_sql_to_view ~k: Fun.id)
+    (collection_sql_to_view ~collections ~k: Fun.id)
 
 let item_rows_for db ~actor_id id =
   let user_ids : User_id.t list ref = ref [] in
@@ -48,8 +55,8 @@ let item_rows_for db ~actor_id id =
       | `Collection id -> tuck id subcollection_ids
     )
     ();%lwt
-  let%lwt user_row_for = User.get_row_for db !user_ids in
-  let%lwt group_row_for = Group.get_row_for db !group_ids in
+  let%lwt user_row_for = User.get_row_for db ~actor_id !user_ids in
+  let%lwt group_row_for = Group.get_row_for db ~actor_id !group_ids in
   let%lwt person_row_for = Person.get_row_for db ~actor_id !person_ids in
   let%lwt dance_row_for = Dance.get_row_for db ~actor_id !dance_ids in
   let%lwt tune_row_for = Tune.get_row_for db ~actor_id !tune_ids in
@@ -80,13 +87,21 @@ let get_form db ~actor_id id : Collection_form.t option Lwt.t =
 
 let search db ~actor_id query : (Collection_row.t * float) list Lwt.t =
   let {Query.common = {terms; collection}; specific = {Collection_query.contains}} = query in
-  Collection_sql.List.search
-    db
-    ~actor_id
-    ~terms
-    ~collection: (option_to_sql collection)
-    ~contains: (option_to_sql contains)
-    (fun ~score -> collection_sql_to_row ~k: (Pair.snoc score))
+  let%lwt (ids, results) =
+    with_collector @@ fun collect_ids ->
+    Collection_sql.List.search
+      db
+      ~actor_id
+      ~terms
+      ~collection: (option_to_sql collection)
+      ~contains: (option_to_sql contains)
+      (fun ~score ~id ->
+        collect_ids id;
+        collection_sql_to_row ~id ~k: (Pair.snoc score)
+      )
+  in
+  let%lwt collections_for = collection_names_for_items db ~actor_id ids in
+  lwt @@ List.map (Pair.map_fst @@ fun row -> row ~collections_for) results
 
 let update_other_tables db ~collection_id ~items =
   ignore <$> Collection_sql.delete_all_items db ~collection_id;%lwt

@@ -15,7 +15,7 @@ let get_extra_names_for db dance_ids =
     (Dance_sql.get_extra_names_for db ~dance_ids)
     (fun k ~dance_id ~extra_name -> k dance_id extra_name)
 
-let tune_rows_for db ~actor_id: _ dance_ids =
+let tune_rows_for db ~actor_id dance_ids =
   let%lwt tune_ids, tunes_for =
     with_collector @@ fun collect_tune_ids ->
     iter_to_get_list
@@ -28,8 +28,9 @@ let tune_rows_for db ~actor_id: _ dance_ids =
       )
   in
   let%lwt composers_for = Tune.composer_names_for db tune_ids in
+  let%lwt collections_for = collection_names_for_items db ~actor_id tune_ids in
   lwt @@ fun dance_id ->
-  List.map (fun tune -> tune ~composers_for) (tunes_for dance_id)
+  List.map (fun tune -> tune ~composers_for ~collections_for) (tunes_for dance_id)
 
 let get_row_for db ~actor_id ids : (Dance_id.t -> Dance_row.t option) Lwt.t =
   let%lwt row_for =
@@ -42,19 +43,21 @@ let get_row_for db ~actor_id ids : (Dance_id.t -> Dance_row.t option) Lwt.t =
       )
   in
   let%lwt devisers_for = deviser_names_for_dances db ids in
+  let%lwt collections_for = collection_names_for_items db ~actor_id ids in
   let%lwt book_sources_for = book_source_names_for_dances db ~actor_id ids in
-  lwt @@ fun id -> Option.map (fun row -> row ~devisers_for ~book_sources_for) (row_for id)
+  lwt @@ fun id -> Option.map (fun row -> row ~devisers_for ~book_sources_for ~collections_for) (row_for id)
 
 let get_view db ~actor_id id : Dance_view.t option Lwt.t =
   let%lwt book_sources = (fun f -> f id) <$> book_source_names_for_dances ~actor_id db [id] in
+  let%lwt collections = (fun f -> f id) <$> collection_names_for_items ~actor_id db [id] in
   let%lwt extra_names = (fun f -> f id) <$> get_extra_names_for db [id] in
   let%lwt devisers = (fun f -> f id) <$> deviser_names_for_dances db [id] in
   let%lwt tunes = (fun f -> f id) <$> tune_rows_for db ~actor_id [id] in
-  Dance_sql.Single.get_view db ~id (dance_sql_to_view ~extra_names ~devisers ~tunes ~book_sources ~k: Fun.id)
+  Dance_sql.Single.get_view db ~id (dance_sql_to_view ~extra_names ~devisers ~tunes ~book_sources ~collections ~k: Fun.id)
 
 let get_form db ~actor_id id : Dance_form.t option Lwt.t =
   let%lwt extra_names = (fun f -> f id) <$> get_extra_names_for db [id] in
-  let%lwt devisers = (fun f -> f id) <$> deviser_rows_for_dances db [id] in
+  let%lwt devisers = (fun f -> f id) <$> deviser_rows_for_dances db ~actor_id [id] in
   let%lwt tunes = (fun f -> f id) <$> tune_rows_for db ~actor_id [id] in
   Dance_sql.Single.get_form db ~id (dance_sql_to_form ~extra_names ~devisers ~tunes ~k: With_id.form)
 
@@ -75,8 +78,9 @@ let search db ~actor_id query : (Dance_row.t * float) list Lwt.t =
       )
   in
   let%lwt devisers_for = deviser_names_for_dances db ids in
+  let%lwt collections_for = collection_names_for_items db ~actor_id ids in
   let%lwt book_sources_for = book_source_names_for_dances ~actor_id db ids in
-  lwt @@ List.map (Pair.map_fst @@ fun row -> row ~devisers_for ~book_sources_for) rows
+  lwt @@ List.map (Pair.map_fst @@ fun row -> row ~devisers_for ~book_sources_for ~collections_for) rows
 
 let update_other_tables db ~dance_id ~extra_names ~devisers ~tunes =
   ignore <$> Dance_sql.delete_all_extra_names db ~dance_id;%lwt

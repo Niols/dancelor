@@ -86,3 +86,12 @@ WHERE
     AND @collection { Some { EXISTS (SELECT 1 FROM "collection_items" WHERE "item_id" = "collections"."id" AND "collection_id" IN @collection) } | None { TRUE } }
     AND @contains { Some { EXISTS (SELECT 1 FROM "collection_items" WHERE "collection_id" = "collections"."id" AND "item_id" IN @contains) } | None { TRUE } }
 ORDER BY "score" DESC, "name_search" ASC, "name" ASC, "id" ASC;
+
+-- @collection_names_for_items
+WITH "collection_names" AS &collection_names
+SELECT
+    "item_id",
+    "collection_names".*
+FROM "collection_names"
+JOIN "collection_items" ON "collection_items"."collection_id" = "collection_names"."id"
+WHERE "item_id" IN @item_ids;

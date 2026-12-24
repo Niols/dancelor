@@ -3,22 +3,12 @@ open Tags
 open Ids
 open Names
 
-module Person_row = struct
-  type t = {
-    id: Person_id.t;
-    name: string;
-  }
-  [@@deriving eq, yojson, fields, show {with_path = false}]
-
-  let to_name : t -> Person_name.t = fun {id; name} ->
-    {id; name}
-end
-
 module User_row = struct
   type t = {
     id: User_id.t;
     username: Username.t;
     full_name: string option; [@default None]
+    sources: Source_names.collections;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
@@ -30,10 +20,23 @@ module Group_row = struct
   type t = {
     id: Group_id.t;
     name: string;
+    sources: Source_names.collections;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
-  let to_name : t -> Group_name.t = fun {id; name} -> {id; name}
+  let to_name : t -> Group_name.t = fun {id; name; _} -> {id; name}
+end
+
+module Person_row = struct
+  type t = {
+    id: Person_id.t;
+    name: string;
+    sources: Source_names.collections;
+  }
+  [@@deriving eq, yojson, fields, show {with_path = false}]
+
+  let to_name : t -> Person_name.t = fun {id; name; _} ->
+    {id; name}
 end
 
 module Dance_row = struct
@@ -43,7 +46,7 @@ module Dance_row = struct
     kind: Kind_dance.t;
     devisers: Person_name.t list; [@default []]
     disambiguation: string option; [@default None]
-    sources: Source_names.t;
+    sources: Source_names.collections_and_books;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
@@ -56,6 +59,7 @@ module Tune_row = struct
     name: string;
     kind: Kind_base.t;
     composers: Person_name.t list; [@default []]
+    sources: Source_names.collections;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
@@ -72,7 +76,7 @@ module Version_row = struct
   type t = {
     id: Version_id.t;
     tune: Tune_row.t;
-    sources: Source_names.t;
+    sources: Source_names.collections_and_books;
     disambiguation: string option; [@default None]
     arrangers: Person_name.t list; [@default []]
     content: content;
@@ -90,7 +94,7 @@ module Set_row = struct
     conceptors: Person_name.t list; [@default []]
     versions: Version_name.t list; [@default []]
     permission: Permission.t;
-    sources: Source_names.t;
+    sources: Source_names.collections_and_books;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
@@ -105,6 +109,7 @@ module Book_row = struct
     date: Partial_date.t option; [@default None]
     authors: Person_name.t list; [@default []]
     permission: Permission.t;
+    sources: Source_names.collections;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
@@ -118,6 +123,7 @@ module Collection_row = struct
     name: string;
     short_name: string option; [@default None]
     permission: Permission.t;
+    sources: Source_names.collections;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 

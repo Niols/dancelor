@@ -5,12 +5,12 @@ open Model_unix
 
 (** {2 Queries} *)
 
-val get_row_for : Connection.t -> User_id.t list -> (User_id.t -> User_row.t option) Lwt.t
-val get_row : Connection.t -> User_id.t -> User_row.t option Lwt.t
-val get_view : Connection.t -> User_id.t -> User_view.t option Lwt.t
+val get_row_for : Connection.t -> actor_id: User_id.t option -> User_id.t list -> (User_id.t -> User_row.t option) Lwt.t
+val get_row : Connection.t -> actor_id: User_id.t option -> User_id.t -> User_row.t option Lwt.t
+val get_view : Connection.t -> actor_id: User_id.t option -> User_id.t -> User_view.t option Lwt.t
 val get_form : Connection.t -> User_id.t -> User_form.t option Lwt.t
 val get_actor : Connection.t -> User_id.t -> Actor.t option Lwt.t
-val search : Connection.t -> User_query.t -> (User_row.t * float) list Lwt.t
+val search : Connection.t -> actor_id: User_id.t option -> User_query.t -> (User_row.t * float) list Lwt.t
 
 val create :
   Connection.t ->

@@ -12,6 +12,6 @@ val update : Connection.t -> Tune_id.t -> Tune_form.t -> unit Lwt.t
 val delete : Connection.t -> Tune_id.t -> unit Lwt.t
 
 val composer_names_for : Connection.t -> Tune_id.t list -> (Tune_id.t -> Person_name.t list) Lwt.t
-val composer_rows_for : Connection.t -> Tune_id.t list -> (Tune_id.t -> Person_row.t list) Lwt.t
+val composer_rows_for : Connection.t -> actor_id: User_id.t option -> Tune_id.t list -> (Tune_id.t -> Person_row.t list) Lwt.t
 val extra_names_for : Connection.t -> Tune_id.t list -> (Tune_id.t -> string list) Lwt.t
 val dance_rows_for : Connection.t -> actor_id: User_id.t option -> Tune_id.t list -> (Tune_id.t -> Dance_row.t list) Lwt.t

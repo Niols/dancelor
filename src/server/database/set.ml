@@ -9,10 +9,19 @@ open Utils
 
 module Set_sql = Set_sql.Sqlgg(Sqlgg_postgresql)
 
-let conceptor_rows_for db set_ids =
-  iter_to_get_list
-    (Set_sql.conceptor_rows_for db ~set_ids)
-    (fun k ~set_id -> person_sql_to_row ~k: (k set_id))
+let conceptor_rows_for db ~actor_id set_ids =
+  let%lwt (conceptor_ids, conceptors_for) =
+    with_collector @@ fun collect_conceptor_ids ->
+    iter_to_get_list
+      (Set_sql.conceptor_rows_for db ~set_ids)
+      (fun k ~set_id ~id ->
+        collect_conceptor_ids id;
+        person_sql_to_row ~id ~k: (k set_id)
+      )
+  in
+  let%lwt collections_for = collection_names_for_items db ~actor_id conceptor_ids in
+  lwt @@ fun set_id ->
+  List.map (fun conceptor -> conceptor ~collections_for) (conceptors_for set_id)
 
 let content_for db ~actor_id set_ids =
   let%lwt (version_ids, (tune_ids, content_for)) =
@@ -67,9 +76,19 @@ let content_for db ~actor_id set_ids =
   let%lwt book_sources_for = book_source_names_for_versions db ~actor_id version_ids in
   let%lwt arrangers_for = Version.arranger_names_for db version_ids in
   let%lwt composers_for = Tune.composer_names_for db tune_ids in
+  let%lwt collections_for = collection_names_for_items db ~actor_id version_ids in
+  let%lwt tune_collections_for = collection_names_for_items db ~actor_id tune_ids in
   lwt (fun set_id ->
     List.map
-      (Pair.map_fst @@ fun version -> version ~composers_for ~arrangers_for ~book_sources_for)
+      (
+        Pair.map_fst @@ fun version ->
+        version
+          ~composers_for
+          ~arrangers_for
+          ~book_sources_for
+          ~collections_for
+          ~tune_collections_for
+      )
       (content_for set_id)
   )
 
@@ -86,11 +105,13 @@ let get_row_for db ~actor_id ids : (Set_id.t -> Set_row.t option) Lwt.t =
   let%lwt book_sources_for = book_source_names_for_sets db ~actor_id ids in
   let%lwt versions_for = version_names_for_sets db ids in
   let%lwt conceptors_for = conceptor_names_for_sets db ids in
+  let%lwt collections_for = collection_names_for_items db ~actor_id ids in
   lwt (fun id ->
     Option.map
       (fun row ->
         row
           ~book_sources_for
+          ~collections_for
           ~conceptors_for
           ~versions_for
       )
@@ -99,16 +120,24 @@ let get_row_for db ~actor_id ids : (Set_id.t -> Set_row.t option) Lwt.t =
 
 let get_view db ~actor_id id : Set_view.t option Lwt.t =
   let%lwt book_sources = (fun f -> f id) <$> book_source_names_for_sets db ~actor_id [id] in
+  let%lwt collections = (fun f -> f id) <$> collection_names_for_items db ~actor_id [id] in
   let%lwt conceptors = (fun f -> f id) <$> conceptor_names_for_sets db [id] in
   let%lwt content = (fun f -> f id) <$> content_for db ~actor_id [id] in
   Set_sql.Single.get_view
     db
     ~actor_id
     ~id
-    (set_sql_to_view ~conceptors ~content ~book_sources ~k: Fun.id)
+    (
+      set_sql_to_view
+        ~conceptors
+        ~content
+        ~book_sources
+        ~collections
+        ~k: Fun.id
+    )
 
 let get_form db ~actor_id id : Set_form.t option Lwt.t =
-  let%lwt conceptors = (fun f -> f id) <$> conceptor_rows_for db [id] in
+  let%lwt conceptors = (fun f -> f id) <$> conceptor_rows_for db ~actor_id [id] in
   let%lwt contents = (fun f -> f id) <$> content_for db ~actor_id [id] in
   Set_sql.Single.get_form
     db
@@ -138,12 +167,14 @@ let search db ~actor_id query : (Set_row.t * float) list Lwt.t =
   let%lwt book_sources_for = book_source_names_for_sets db ~actor_id ids in
   let%lwt versions_for = version_names_for_sets db ids in
   let%lwt conceptors_for = conceptor_names_for_sets db ids in
+  let%lwt collections_for = collection_names_for_items db ~actor_id ids in
   lwt @@
     List.map
       (
         Pair.map_fst @@ fun row ->
         row
           ~book_sources_for
+          ~collections_for
           ~conceptors_for
           ~versions_for
       )

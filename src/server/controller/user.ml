@@ -7,9 +7,10 @@ module Log = (val Logs.src_log @@ Logs.Src.create "server.controller.user": Logs
    proper models for users and such, which we have been planning to do for a
    long time. *)
 
-let get_row_for _env ids =
+let get_row_for env ids =
+  let actor_id = Environment.actor_id env in
   Database.with_ ~label: __FUNCTION__ @@ fun db ->
-  Database.User.get_row_for db ids
+  Database.User.get_row_for db ~actor_id ids
 
 let get_row env id =
   match%lwt (fun f -> f id) <$> get_row_for env [id] with
@@ -20,9 +21,10 @@ let get_rows env ids =
   let%lwt row_for = get_row_for env ids in
   lwt @@ List.filter_map row_for ids
 
-let get_view _env id =
+let get_view env id =
+  let actor_id = Environment.actor_id env in
   Database.with_ ~label: __FUNCTION__ @@ fun db ->
-  match%lwt Database.User.get_view db id with
+  match%lwt Database.User.get_view db ~actor_id id with
   | None -> Shared.reject_can_get ()
   | Some view -> lwt view
 
@@ -43,8 +45,9 @@ let cache : (Environment.cache_key * User_query.t, (User_row.t * float) Search_r
 
 let search' env query =
   Cache.use ~cache ~key: (Environment.cache_key env, query) @@ fun () ->
+  let actor_id = Environment.actor_id env in
   Database.with_ ~label: __FUNCTION__ @@ fun db ->
-  let%lwt items = Database.User.search db query in
+  let%lwt items = Database.User.search db ~actor_id query in
   lwt {Search_result.total = List.length items; items}
 
 let search env slice query =
@@ -96,6 +99,7 @@ let three_days = Time.duration_of_days 3.
 
 let create env (user : User_form.t) =
   Shared.assert_can_administrate env @@ fun _admin ->
+  let actor_id = Environment.actor_id env in
   let token = Password_reset_token_clear.make () in
   (* NOTE: We should use Password_reset_token_hashed.make here, but HashedSecret.make
      is only available on the server side (NesHashedSecretUnix), not in common code. *)
@@ -109,7 +113,7 @@ let create env (user : User_form.t) =
       ~password_reset_token_hash
       ~password_reset_token_max_date
   in
-  let%lwt user = Option.get <$> Database.User.get_row db id in
+  let%lwt user = Option.get <$> Database.User.get_row db ~actor_id id in
   lwt (user, token)
 
 let prepare_reset_password env username =

@@ -5,6 +5,7 @@ module Sql = struct
   module Dance_sql = Dance_sql.Sqlgg(Sqlgg_postgresql)
   module Version_sql = Version_sql.Sqlgg(Sqlgg_postgresql)
   module Set_sql = Set_sql.Sqlgg(Sqlgg_postgresql)
+  module Collection_sql = Collection_sql.Sqlgg(Sqlgg_postgresql)
 end
 open Sql (* not include *)
 
@@ -87,3 +88,29 @@ let source_sql_to_book_name_with_details
     : 'w
   =
   k {name = {id; name; short_name}; display_name}
+
+(* Collections *)
+
+let collection_sql_to_name
+    ~id
+    ~name
+    ~short_name
+    ~(k : Collection_name.t -> 'w)
+    : 'w
+  =
+  k {
+    id;
+    name;
+    short_name;
+  }
+
+let collection_names_for_items
+  : 'tag. _ -> actor_id: _ -> 'tag Id.t list -> ('tag Id.t -> Collection_name.t list) Lwt.t
+= fun db ~actor_id item_ids ->
+  let item_ids = Id.unsafe_coerce_list item_ids in
+  iter_to_get_list
+    (Collection_sql.collection_names_for_items db ~actor_id ~item_ids)
+    (fun k ~item_id ->
+      let item_id = Id.unsafe_coerce item_id in
+      collection_sql_to_name ~k: (k item_id)
+    )

@@ -51,6 +51,25 @@ let view in_search id =
         | Some n -> [txtf "Copyright name: %s" n]
       );
       div (
+        let show_collection_group (collection_group : Collection_name.t list) =
+          span [Formatters.Collection.name @@ List.hd collection_group; txt "."]
+        in
+        let group get_id list = List.group ~by: (fun s1 s2 -> Id.equal' (get_id s1) (get_id s2)) list in
+        match group Collection_name.id person.sources with
+        | [] -> []
+        | collection_groups ->
+          [
+            section ~a: [a_class ["mt-2"]] [
+              txt "This person appears:";
+              ul (
+                List.map
+                  (fun collection_group -> li [txt "in collection "; show_collection_group collection_group])
+                  collection_groups
+              );
+            ];
+          ]
+      );
+      div (
         if person.composed_tunes_are_public then
           [
             txt

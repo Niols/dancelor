@@ -1,5 +1,6 @@
 open Nes_unix
 open Dancelor_common
+open Names
 open Sql_to_row
 open Sql_to_view
 open Sql_to_form
@@ -7,33 +8,59 @@ open Utils
 
 module User_sql = User_sql.Sqlgg(Sqlgg_postgresql)
 
-let get_row_for db ids : (User_id.t -> User_row.t option) Lwt.t =
-  iter_to_get_single
-    (User_sql.get_rows db ~ids)
-    (fun k ~id -> user_sql_to_row ~id ~k: (k id))
+let get_row_for db ~actor_id ids : (User_id.t -> User_row.t option) Lwt.t =
+  let%lwt row_for =
+    iter_to_get_single
+      (User_sql.get_rows db ~ids)
+      (fun k ~id -> user_sql_to_row ~id ~k: (k id))
+  in
+  let%lwt collections_for = collection_names_for_items db ~actor_id ids in
+  lwt @@ fun id ->
+  Option.flip_map (row_for id) @@ fun row ->
+  row ~collections_for
 
-let get_row db id =
-  (fun f -> f id) <$> get_row_for db [id]
+let get_row db ~actor_id id =
+  (fun f -> f id) <$> get_row_for db ~actor_id [id]
 
-let make_groups_for db user_ids =
-  iter_to_get_list
-    (User_sql.groups_for db ~user_ids)
-    (fun k ~user_id -> group_sql_to_row ~k: (k user_id))
+let make_groups_for db ~actor_id user_ids =
+  let%lwt (group_ids, groups_for) =
+    with_collector @@ fun collect_group_ids ->
+    iter_to_get_list
+      (User_sql.groups_for db ~user_ids)
+      (fun k ~user_id ~id ->
+        collect_group_ids id;
+        group_sql_to_row ~id ~k: (k user_id)
+      )
+  in
+  let%lwt collections_for = collection_names_for_items db ~actor_id group_ids in
+  lwt @@ fun user_id ->
+  List.map
+    (fun group -> group ~collections_for)
+    (groups_for user_id)
 
-let get_view db id : User_view.t option Lwt.t =
-  let%lwt groups = (fun f -> f id) <$> make_groups_for db [id] in
-  User_sql.Single.get_view db ~id (user_sql_to_view ~id ~groups ~k: Fun.id)
+let get_view db ~actor_id id : User_view.t option Lwt.t =
+  let%lwt groups = (fun f -> f id) <$> make_groups_for db ~actor_id [id] in
+  let%lwt collections = (fun f -> f id) <$> collection_names_for_items db ~actor_id [id] in
+  User_sql.Single.get_view db ~id (user_sql_to_view ~id ~groups ~collections ~k: Fun.id)
 
 let get_form db id : User_form.t option Lwt.t =
   User_sql.Single.get_form db ~id (user_sql_to_form ~id ~k: With_id.form)
 
-let search db query : (User_row.t * float) list Lwt.t =
-  let {Query.common = {terms; collection}; specific = ()} = query in
-  User_sql.List.search
-    db
-    ~terms
-    ~collection: (option_to_sql collection)
-    (fun ~score -> user_sql_to_row ~k: (Pair.snoc score))
+let search db ~actor_id query : (User_row.t * float) list Lwt.t =
+  let {common = {terms; collection}; specific = ()} : User_query.t = query in
+  let%lwt (ids, results) =
+    with_collector @@ fun collect_ids ->
+    User_sql.List.search
+      db
+      ~terms
+      ~collection: (option_to_sql collection)
+      (fun ~score ~id ->
+        collect_ids id;
+        user_sql_to_row ~id ~k: (Pair.snoc score)
+      )
+  in
+  let%lwt collections_for = collection_names_for_items db ~actor_id ids in
+  lwt @@ List.map (Pair.map_fst @@ fun row -> row ~collections_for) results
 
 let get_actor_gen actor =
   match%lwt actor with
@@ -49,7 +76,12 @@ let get_actor_gen actor =
       person =
       match person_id, person_name with
       | None, None -> None
-      | Some id, Some name -> Some {Person_row.id; name};
+      | Some id, Some name ->
+        Some {
+          Person_row.id;
+          name;
+          sources = [];
+        };
       | _ -> assert false
     }
 

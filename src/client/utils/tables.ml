@@ -36,7 +36,7 @@ let person_row ?classes ?onclick ?in_search ?(prefix = []) ?(suffix = []) (perso
     ?onclick
     (
       prefix @
-      [td ~a: [a_colspan 3] [Formatters.Person.name_row ~link: (onclick = None) ?in_search person];
+      [td ~a: [a_colspan 3] (Formatters.Person.name_disambiguation_and_sources ~links: (onclick = None) ?in_search person);
       ] @
       suffix
     )
@@ -58,7 +58,7 @@ let dance_plus_set_row ?classes ?onclick ?in_search ?set_params ?(prefix = []) ?
   row ?classes ?onclick (
     prefix @
     [td (
-      [Formatters.Dance.name_row ?in_search dance] @
+      Formatters.Dance.name_disambiguation_and_sources ?in_search dance @
       [block_details [txt "Set: "; format_forbidden (Formatters.Set.name_row ~link: (onclick = None)) set]] @
       Option.fold
         (Option.bind set_params Set_parameters.display_name)
@@ -87,13 +87,14 @@ let dance_plus_set_row ?classes ?onclick ?in_search ?set_params ?(prefix = []) ?
 let dance_plus_versions_row ?classes ?onclick ?in_search ?(prefix = []) ?(suffix = []) (dance : Dance_row.t) versions_and_params =
   row ?classes ?onclick (
     prefix @
-    [td [
-      Formatters.Dance.name_row ?in_search dance;
-      block_details [
-        txt (if List.is_singleton versions_and_params then "Tune: " else "Tunes: ");
-        Formatters.Version.names_disambiguations_sources_and_params versions_and_params
-      ];
-    ];
+    [td (
+      Formatters.Dance.name_disambiguation_and_sources ?in_search dance @ [
+        block_details [
+          txt (if List.is_singleton versions_and_params then "Tune: " else "Tunes: ");
+          Formatters.Version.names_disambiguations_sources_and_params versions_and_params
+        ];
+      ]
+    );
     td [txt @@ Kind.Dance.to_string dance.kind];
     td [Formatters.Version.composers_arrangers_and_params ~short: true versions_and_params]] @
     suffix
@@ -105,7 +106,7 @@ let book_row ?classes ?onclick ?in_search ?(prefix = []) ?(suffix = []) (book : 
     ?onclick
     (
       prefix @
-      [td [Formatters.Book.name_row ~link: (onclick = None) ?in_search book];
+      [td (Formatters.Book.name_disambiguation_and_sources ~links: (onclick = None) ?in_search book);
       td [txt @@ Option.fold ~none: "" ~some: (Partial_date.to_pretty_string ~short: true) book.date];
       td (Formatters.Person.names ~links: (onclick = None) ~short: true book.authors);
       ] @
@@ -118,7 +119,7 @@ let collection_row ?classes ?onclick ?in_search ?(prefix = []) ?(suffix = []) (c
     ?onclick
     (
       prefix @
-      [td ~a: [a_colspan 3] [Formatters.Collection.name_row ~link: (onclick = None) ?in_search collection];
+      [td ~a: [a_colspan 3] (Formatters.Collection.name_disambiguation_and_sources ~links: (onclick = None) ?in_search collection);
       ] @
       suffix
     )
@@ -164,7 +165,7 @@ let tune_row ?classes ?onclick ?in_search ?(prefix = []) ?(suffix = []) (tune : 
     ?onclick
     (
       prefix @
-      [td [Formatters.Tune.name_row ~link: (onclick = None) ?in_search tune];
+      [td (Formatters.Tune.name_disambiguation_and_sources ~links: (onclick = None) ?in_search tune);
       td [txt @@ Kind.Base.to_long_string ~capitalised: true tune.kind];
       td (Formatters.Person.names ~links: (onclick = None) ~short: true tune.composers);
       ] @
@@ -220,7 +221,7 @@ let user_row ?classes ?onclick ?(prefix = []) ?(suffix = []) (user : User_row.t)
     (
       prefix @
       [td ~a: [a_colspan 3] (
-        Formatters.User.username ~link: (onclick = None) (User_row.to_name user) ::
+        Formatters.User.username_disambiguation_and_sources ~links: (onclick = None) user @
           (match user.full_name with None -> [] | Some full_name -> [block_details [txt full_name]])
       );
       ] @
@@ -233,7 +234,7 @@ let group_row ?classes ?onclick ?(prefix = []) ?(suffix = []) (group : Group_row
     ?onclick
     (
       prefix @
-      [td ~a: [a_colspan 3] [Formatters.Group.name ~link: (onclick = None) (Group_row.to_name group)];
+      [td ~a: [a_colspan 3] (Formatters.Group.name_disambiguation_and_sources ~links: (onclick = None) group);
       ] @
       suffix
     )

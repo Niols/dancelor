@@ -44,6 +44,25 @@ let view in_search id =
       );
     ]
     [
+      div (
+        let show_collection_group (collection_group : Collection_name.t list) =
+          span [Formatters.Collection.name @@ List.hd collection_group; txt "."]
+        in
+        let group get_id list = List.group ~by: (fun s1 s2 -> Id.equal' (get_id s1) (get_id s2)) list in
+        match group Collection_name.id collection.sources with
+        | [] -> []
+        | collection_groups ->
+          [
+            section ~a: [a_class ["mt-2"]] [
+              txt "This book appears:";
+              ul (
+                List.map
+                  (fun collection_group -> li [txt "in collection "; show_collection_group collection_group])
+                  collection_groups
+              );
+            ];
+          ]
+      );
       quick_explorer_links [
         ("items it contains", Entity_query.collection_only [collection.id]);
         ("collections containing this collection", Entity_query.specific_only (`Collection (Collection_query.make_specific ~contains: [id] ())));

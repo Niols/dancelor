@@ -169,7 +169,26 @@ let view in_search id =
               match book.description with
               | Some description -> Markdown.to_html description
               | None -> p [txt "no description available"]
-            )
+            );
+            div (
+              let show_collection_group (collection_group : Collection_name.t list) =
+                span [Formatters.Collection.name @@ List.hd collection_group; txt "."]
+              in
+              let group get_id list = List.group ~by: (fun s1 s2 -> Id.equal' (get_id s1) (get_id s2)) list in
+              match group Collection_name.id book.sources with
+              | [] -> []
+              | collection_groups ->
+                [
+                  section ~a: [a_class ["mt-2"]] [
+                    txt "This book appears:";
+                    ul (
+                      List.map
+                        (fun collection_group -> li [txt "in collection "; show_collection_group collection_group])
+                        collection_groups
+                    );
+                  ];
+                ]
+            );
           ]
         in
         if book.has_cover then
@@ -250,7 +269,7 @@ let body_versions = function
     let%lwt version = Api.call_exn (Version Get_view) version.Version_row.id in
     lwt @@ Version_viewer.body (`Version version.id) version.tune (Some version)
   | versions ->
-    lwt @@ Set_viewer.body_gen versions {books = []} None
+    lwt @@ Set_viewer.body_gen versions {collections = []; books = []} None
 
 let body_set (set : Set_row.t) =
   let%lwt set = Api.call_exn (Set Get_view) set.id in
