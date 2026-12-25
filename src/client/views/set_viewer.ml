@@ -37,12 +37,21 @@ let actions (set : Set_view.t) = [
       ~dropdown: true
       ();
   ];
-  Add_to.button_to_book
-    ~source_type: "set"
-    ~source_id: Set_name.id
-    ~source_format: Formatters.Set.name
-    Endpoints.Book.Add_set_to_contents
-    (Set_view.to_name set);
+  (
+    Add_to.button_to_book
+      ~source_type: "set"
+      ~source_id: Set_name.id
+      ~source_format: Formatters.Set.name
+      Endpoints.Book.Add_set_to_contents
+      (Set_view.to_name set)
+  );
+  (
+    Add_to.button_to_collection
+      ~source_type: "set"
+      ~source_id: Set_name.id
+      ~source_format: Formatters.Set.name
+      (Set_view.to_name set)
+  );
   (
     lwt @@
       match Permission.edit_reason set.permission with
@@ -123,6 +132,7 @@ let body_gen (content : (Version_row.t * Version_parameters.t) list) (sources : 
       [
         quick_explorer_links [
           ("books containing this set", Entity_query.specific_only (`Book (Book_query.make_specific ~contains_set: (Some [id]) ())));
+          ("collections containing this set", Entity_query.specific_only (`Collection (Collection_query.make_specific ~contains: [id] ())));
         ];
       ]
   );

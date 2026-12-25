@@ -165,7 +165,9 @@ SELECT
     "user_rows".*
 FROM "users"
 JOIN "user_rows" ON "users"."id" = "user_rows"."id"
-WHERE (@terms = '' OR @terms <% "users"."username" OR make_name_search(@terms) <% "username_search")
+WHERE
+    (@terms = '' OR @terms <% "users"."username" OR make_name_search(@terms) <% "username_search")
+    AND @collection { Some { EXISTS (SELECT 1 FROM "collection_items" WHERE "item_id" = "users"."id" AND "collection_id" IN @collection) } | None { TRUE } }
 ORDER BY "score" DESC, "username_search" ASC, "username" ASC;
 
 -- @groups_for
@@ -175,4 +177,11 @@ SELECT
     "groups".*
 FROM "groups"
 JOIN "group_members" ON "group_members"."group_id" = "groups"."id"
+WHERE @user_ids { One_of { "member_id" IN @user_ids } | All { TRUE } };
+
+-- @collection_source_names_for_groups_of
+WITH "collection_source_names" AS &collection_source_names
+SELECT "collection_source_names".*
+FROM "collection_source_names"
+JOIN "group_members" ON "group_members"."group_id" = "collection_source_names"."item_id"
 WHERE @user_ids { One_of { "member_id" IN @user_ids } | All { TRUE } };

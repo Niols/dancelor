@@ -138,14 +138,15 @@ CREATE TYPE "dancelor"."two_chords" AS ENUM (
 --
 
 CREATE TYPE "dancelor"."type" AS ENUM (
-    'Person',
     'User',
+    'Group',
+    'Person',
     'Dance',
     'Tune',
     'Version',
     'Set',
     'Book',
-    'Group'
+    'Collection'
 );
 
 
@@ -226,6 +227,28 @@ CREATE TABLE "dancelor"."books" (
     "description" "text",
     "cover" "bytea",
     "is_source" boolean NOT NULL
+);
+
+
+--
+-- Name: collection_items; Type: TABLE; Schema: dancelor; Owner: -
+--
+
+CREATE TABLE "dancelor"."collection_items" (
+    "collection_id" character varying(14) NOT NULL,
+    "item_id" character varying(14) NOT NULL
+);
+
+
+--
+-- Name: collections; Type: TABLE; Schema: dancelor; Owner: -
+--
+
+CREATE TABLE "dancelor"."collections" (
+    "id" character varying(14) NOT NULL,
+    "name" character varying NOT NULL,
+    "name_search" "text" GENERATED ALWAYS AS ("dancelor"."make_name_search"(("name")::"text")) STORED,
+    "short_name" character varying(64)
 );
 
 
@@ -575,6 +598,28 @@ INSERT INTO "dancelor"."books" ("id", "name", "date", "remark", "scddb_id", "sho
 
 
 --
+-- Data for Name: collection_items; Type: TABLE DATA; Schema: dancelor; Owner: -
+--
+
+INSERT INTO "dancelor"."collection_items" ("collection_id", "item_id") VALUES ('mdb3-0hca-chm5', '4plf-srss-ihav');
+INSERT INTO "dancelor"."collection_items" ("collection_id", "item_id") VALUES ('mdb3-0hca-chm5', 'l02q-i1j0-qpoi');
+INSERT INTO "dancelor"."collection_items" ("collection_id", "item_id") VALUES ('mdb3-0hca-chm5', 'rifw-ul36-3uq5');
+INSERT INTO "dancelor"."collection_items" ("collection_id", "item_id") VALUES ('mdb3-0hca-chm5', 'or5b-64lk-hlj5');
+INSERT INTO "dancelor"."collection_items" ("collection_id", "item_id") VALUES ('mdb3-0hca-chm5', 'wrwk-cz9g-g3wi');
+INSERT INTO "dancelor"."collection_items" ("collection_id", "item_id") VALUES ('mdb3-0hca-chm5', '2wrv-25yu-yc07');
+INSERT INTO "dancelor"."collection_items" ("collection_id", "item_id") VALUES ('mdb3-0hca-chm5', 'mdb3-0hca-chm5');
+INSERT INTO "dancelor"."collection_items" ("collection_id", "item_id") VALUES ('mdb3-0hca-chm5', 'lt3h-edgt-ac97');
+INSERT INTO "dancelor"."collection_items" ("collection_id", "item_id") VALUES ('mdb3-0hca-chm5', 'qlmq-z3p4-y749');
+
+
+--
+-- Data for Name: collections; Type: TABLE DATA; Schema: dancelor; Owner: -
+--
+
+INSERT INTO "dancelor"."collections" ("id", "name", "short_name") VALUES ('mdb3-0hca-chm5', 'One of each', 'OOE');
+
+
+--
 -- Data for Name: dance_devisers; Type: TABLE DATA; Schema: dancelor; Owner: -
 --
 
@@ -630,6 +675,7 @@ INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "i
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('qlmq-z3p4-y749', 'Group', '2026-10-08 09:46:54.53616', '2026-10-08 09:46:54.53616', true);
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('or5b-64lk-hlj5', 'Version', '2026-05-12 13:07:50', '2026-12-13 09:44:37.104151', true);
 INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('2wrv-25yu-yc07', 'Book', '2026-05-10 11:47:17.753285', '2026-05-10 11:47:17.753285', true);
+INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "is_public") VALUES ('mdb3-0hca-chm5', 'Collection', '2026-12-23 19:12:55.87216', '2026-12-23 19:14:15.770526', false);
 
 
 --
@@ -639,6 +685,7 @@ INSERT INTO "dancelor"."entities" ("id", "type", "created_at", "modified_at", "i
 INSERT INTO "dancelor"."entity_actors" ("entity_id", "user_id", "role", "group_id") VALUES ('ului-yd9x-o35w', 'lt3h-edgt-ac97', 'Owner', NULL);
 INSERT INTO "dancelor"."entity_actors" ("entity_id", "user_id", "role", "group_id") VALUES ('wrwk-cz9g-g3wi', 'lt3h-edgt-ac97', 'Owner', NULL);
 INSERT INTO "dancelor"."entity_actors" ("entity_id", "user_id", "role", "group_id") VALUES ('0fi3-1iot-6tbq', '8x83-e8ky-bhea', 'Owner', NULL);
+INSERT INTO "dancelor"."entity_actors" ("entity_id", "user_id", "role", "group_id") VALUES ('mdb3-0hca-chm5', 'lt3h-edgt-ac97', 'Owner', NULL);
 
 
 --
@@ -749,6 +796,7 @@ INSERT INTO "dancelor"."migrations" ("name", "applied_at") VALUES ('m086_2026_10
 INSERT INTO "dancelor"."migrations" ("name", "applied_at") VALUES ('m087_2026_10_rename_tables_to_plural', '2026-10-18 15:35:01.752365+00');
 INSERT INTO "dancelor"."migrations" ("name", "applied_at") VALUES ('m088_2026_10_break_dependency_from_user_to_person', '2026-10-19 06:28:18.322751+00');
 INSERT INTO "dancelor"."migrations" ("name", "applied_at") VALUES ('m089_2026_11_books_as_sources', '2026-12-13 12:28:38.595188+00');
+INSERT INTO "dancelor"."migrations" ("name", "applied_at") VALUES ('m090_2026_12_collections', '2026-12-23 19:12:27.901477+00');
 
 
 --
@@ -994,6 +1042,14 @@ ALTER TABLE ONLY "dancelor"."books"
 
 
 --
+-- Name: collections pk_collections; Type: CONSTRAINT; Schema: dancelor; Owner: -
+--
+
+ALTER TABLE ONLY "dancelor"."collections"
+    ADD CONSTRAINT "pk_collections" PRIMARY KEY ("id");
+
+
+--
 -- Name: dances pk_dances; Type: CONSTRAINT; Schema: dancelor; Owner: -
 --
 
@@ -1079,6 +1135,14 @@ ALTER TABLE ONLY "dancelor"."book_content_page_versions"
 
 ALTER TABLE ONLY "dancelor"."book_content_pages"
     ADD CONSTRAINT "uq_book_content_pages_book_id_index" UNIQUE ("book_id", "index");
+
+
+--
+-- Name: collection_items uq_collection_items_collection_id_item_id; Type: CONSTRAINT; Schema: dancelor; Owner: -
+--
+
+ALTER TABLE ONLY "dancelor"."collection_items"
+    ADD CONSTRAINT "uq_collection_items_collection_id_item_id" UNIQUE ("collection_id", "item_id");
 
 
 --
@@ -1257,6 +1321,34 @@ CREATE INDEX "idx_books_name" ON "dancelor"."books" USING "gin" ("name" "public"
 --
 
 CREATE INDEX "idx_books_name_search" ON "dancelor"."books" USING "gin" ("name_search" "public"."gin_trgm_ops");
+
+
+--
+-- Name: idx_collection_items_collection_id; Type: INDEX; Schema: dancelor; Owner: -
+--
+
+CREATE INDEX "idx_collection_items_collection_id" ON "dancelor"."collection_items" USING "btree" ("collection_id");
+
+
+--
+-- Name: idx_collection_items_item_id; Type: INDEX; Schema: dancelor; Owner: -
+--
+
+CREATE INDEX "idx_collection_items_item_id" ON "dancelor"."collection_items" USING "btree" ("item_id");
+
+
+--
+-- Name: idx_collections_name; Type: INDEX; Schema: dancelor; Owner: -
+--
+
+CREATE INDEX "idx_collections_name" ON "dancelor"."collections" USING "gin" ("name" "public"."gin_trgm_ops");
+
+
+--
+-- Name: idx_collections_name_search; Type: INDEX; Schema: dancelor; Owner: -
+--
+
+CREATE INDEX "idx_collections_name_search" ON "dancelor"."collections" USING "gin" ("name_search" "public"."gin_trgm_ops");
 
 
 --
@@ -1520,6 +1612,30 @@ ALTER TABLE ONLY "dancelor"."books"
 
 
 --
+-- Name: collection_items fk_collection_items_collection_id; Type: FK CONSTRAINT; Schema: dancelor; Owner: -
+--
+
+ALTER TABLE ONLY "dancelor"."collection_items"
+    ADD CONSTRAINT "fk_collection_items_collection_id" FOREIGN KEY ("collection_id") REFERENCES "dancelor"."collections"("id");
+
+
+--
+-- Name: collection_items fk_collection_items_item_id; Type: FK CONSTRAINT; Schema: dancelor; Owner: -
+--
+
+ALTER TABLE ONLY "dancelor"."collection_items"
+    ADD CONSTRAINT "fk_collection_items_item_id" FOREIGN KEY ("item_id") REFERENCES "dancelor"."entities"("id");
+
+
+--
+-- Name: collections fk_collections_id; Type: FK CONSTRAINT; Schema: dancelor; Owner: -
+--
+
+ALTER TABLE ONLY "dancelor"."collections"
+    ADD CONSTRAINT "fk_collections_id" FOREIGN KEY ("id") REFERENCES "dancelor"."entities"("id");
+
+
+--
 -- Name: dance_devisers fk_dance_devisers_dance_id; Type: FK CONSTRAINT; Schema: dancelor; Owner: -
 --
 
@@ -1772,4 +1888,3 @@ ALTER TABLE ONLY "dancelor"."versions"
 --
 
 \unrestrict ybiQOqa6jiLe8LvxFznU4q8n34iwf9VXgUBS2e7j5NMdWOEHU3ms2YSbcIZ871W
-

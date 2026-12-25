@@ -119,19 +119,10 @@ INSERT INTO "version_destructured_transitions" (
     @chords
 );
 
--- @version_and_tune_rows | include: reuse
-WITH "versions" AS &version_rows
-SELECT
-    "versions".*,
-    "tunes"."name" AS "tune_name",
-    "tunes"."kind" AS "tune_kind"
-FROM "versions"
-JOIN "tunes" ON "versions"."tune_id" = "tunes"."id";
-
 -- @get_rows
-WITH "versions" AS &version_and_tune_rows
+WITH "version_rows" AS &version_rows
 SELECT *
-FROM "versions"
+FROM "version_rows"
 WHERE "id" IN @ids;
 
 -- @version_views | include: reuse
@@ -210,7 +201,7 @@ FROM "versions"
 WHERE "versions"."id" = @id;
 
 -- @search
-WITH "version_rows" AS &version_and_tune_rows
+WITH "version_rows" AS &version_rows
 SELECT
     CASE
         WHEN @terms = '' THEN 1.0
@@ -222,6 +213,7 @@ JOIN "versions" ON "version_rows"."id" = "versions"."id"
 JOIN "tunes" ON "versions"."tune_id" = "tunes"."id"
 WHERE
     (@terms = '' OR @terms <% "tunes"."name" OR make_name_search(@terms) <% "name_search")
+    AND @collection { Some { EXISTS (SELECT 1 FROM "collection_items" WHERE "item_id" = "versions"."id" AND "collection_id" IN @collection) } | None { TRUE } }
     AND { "key" IN @key }?
     AND { "tune_kind" IN @tune_kind }?
     AND @tune_composer { Some { EXISTS (SELECT 1 FROM "tune_composers" WHERE "tune_id" = "versions"."tune_id" AND "composer_id" IN @tune_composer) } | None { TRUE } }
@@ -311,10 +303,10 @@ WHERE "these_versions"."id" != "other_versions"."id";
 -- @get_other_versions_for
 WITH
     "other_versions" AS &other_versions,
-    "versions" AS &version_rows
-SELECT "this_version_id", "versions".*
+    "version_rows_without_tunes" AS &version_rows_without_tunes
+SELECT "this_version_id", "version_rows_without_tunes".*
 FROM "other_versions"
-JOIN "versions" ON "other_versions"."other_version_id" = "versions"."id"
+JOIN "version_rows_without_tunes" ON "other_versions"."other_version_id" = "version_rows_without_tunes"."id"
 WHERE @version_ids { One_of { "this_version_id" IN @version_ids } | All { TRUE } };
 
 -- @get_book_sources_for_other_versions_of

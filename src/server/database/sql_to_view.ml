@@ -2,7 +2,53 @@ open Nes
 open Dancelor_common
 open Sql_to_row
 
-let person_sql_to_view ~id ~name ~copyright_name ~scddb_id ~composed_tunes_are_public ~published_tunes_are_public ~(k : Person_view.t -> 'w) : 'w =
+let user_sql_to_view
+    ~id
+    ~username
+    ~full_name
+    ~joined
+    ~groups
+    ~collection_sources
+    ~(k : User_view.t -> 'w)
+    : 'w
+  =
+  k {
+    id;
+    username = Username.of_string_exn username;
+    full_name;
+    joined = Partial_date.(strip_day % of_timestamp) @@ Time.to_timestamp joined;
+    groups;
+    sources = {collections = collection_sources};
+  }
+
+let group_sql_to_view
+    ~id
+    ~name
+    ~members
+    ~description
+    ~collection_sources
+    ~(k : Group_view.t -> 'w)
+    : 'w
+  =
+  k {
+    id;
+    name;
+    members;
+    description;
+    sources = {collections = collection_sources};
+  }
+
+let person_sql_to_view
+    ~id
+    ~collection_sources
+    ~name
+    ~copyright_name
+    ~scddb_id
+    ~composed_tunes_are_public
+    ~published_tunes_are_public
+    ~(k : Person_view.t -> 'w)
+    : 'w
+  =
   k {
     id;
     name;
@@ -10,6 +56,7 @@ let person_sql_to_view ~id ~name ~copyright_name ~scddb_id ~composed_tunes_are_p
     scddb_id = Option.map Int64.to_int scddb_id;
     composed_tunes_are_public;
     published_tunes_are_public;
+    sources = {collections = collection_sources};
   }
 
 let dance_sql_to_view
@@ -23,6 +70,7 @@ let dance_sql_to_view
     ~date
     ~two_chords
     ~tunes
+    ~collection_sources
     ~book_sources
     ~(k : Dance_view.t -> 'w)
     : 'w
@@ -38,11 +86,15 @@ let dance_sql_to_view
     date = Option.map (Option.get % Partial_date.from_string) date;
     two_chords;
     tunes;
-    sources = {books = book_sources};
+    sources = {
+      collections = collection_sources;
+      books = book_sources;
+    };
   }
 
 let tune_sql_to_version_row_without_tune
     ~id
+    ~collection_sources
     ~book_sources
     ~disambiguation
     ~arrangers
@@ -64,13 +116,30 @@ let tune_sql_to_version_row_without_tune
   in
   k {
     id;
-    sources = {books = book_sources};
+    sources = {
+      collections = collection_sources;
+      books = book_sources;
+    };
     disambiguation;
     arrangers;
     content;
   }
 
-let tune_sql_to_view ~id ~name ~extra_names ~kind ~composers ~dances ~remark ~scddb_id ~date ~versions ~(k : Tune_view.t -> 'w) : 'w =
+let tune_sql_to_view
+    ~id
+    ~collection_sources
+    ~name
+    ~extra_names
+    ~kind
+    ~composers
+    ~dances
+    ~remark
+    ~scddb_id
+    ~date
+    ~versions
+    ~(k : Tune_view.t -> 'w)
+    : 'w
+  =
   k {
     id;
     name;
@@ -82,6 +151,7 @@ let tune_sql_to_view ~id ~name ~extra_names ~kind ~composers ~dances ~remark ~sc
     scddb_id = Option.map Int64.to_int scddb_id;
     date = Option.map (Option.get % Partial_date.from_string) date;
     versions;
+    sources = {collections = collection_sources};
   }
 
 let version_sql_to_view
@@ -92,6 +162,7 @@ let version_sql_to_view
     ~remark
     ~monolithic_bars
     ~monolithic_or_default_structure
+    ~collection_sources
     ~book_sources
     ~arrangers
     ~tune_name
@@ -103,6 +174,7 @@ let version_sql_to_view
     ~tune_remark
     ~tune_scddb_id
     ~tune_date
+    ~tune_collection_sources
     ~(k : Version_view.t -> 'w)
     : 'w
   =
@@ -135,9 +207,13 @@ let version_sql_to_view
       ~scddb_id: tune_scddb_id
       ~date: tune_date
       ~versions: tune_versions
+      ~collection_sources: tune_collection_sources
       ~k: Fun.id;
     key = Music.Key.of_string key;
-    sources = {books = book_sources};
+    sources = {
+      collections = collection_sources;
+      books = book_sources;
+    };
     remark;
     disambiguation;
     arrangers;
@@ -157,6 +233,7 @@ let set_sql_to_view
     ~content
     ~order
     ~remark
+    ~collection_sources
     ~book_sources
     ~(k : Set_view.t -> 'w)
     : 'w
@@ -170,7 +247,10 @@ let set_sql_to_view
     order = Set_order.of_string order;
     remark;
     permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
-    sources = {books = book_sources};
+    sources = {
+      collections = collection_sources;
+      books = book_sources;
+    };
   }
 
 let book_sql_to_view
@@ -190,6 +270,7 @@ let book_sql_to_view
     ~scddb_id
     ~is_source
     ~has_cover
+    ~collection_sources
     ~(k : Book_view.t -> 'w)
     : 'w
   =
@@ -207,36 +288,26 @@ let book_sql_to_view
     has_cover;
     warnings = [];
     permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
+    sources = {collections = collection_sources};
   }
 
-let user_sql_to_view
+let collection_sql_to_view
     ~id
-    ~username
-    ~full_name
-    ~joined
-    ~groups
-    ~(k : User_view.t -> 'w)
-    : 'w
-  =
-  k {
-    id;
-    username = Username.of_string_exn username;
-    full_name;
-    joined = Partial_date.(strip_day % of_timestamp) @@ Time.to_timestamp joined;
-    groups;
-  }
-
-let group_sql_to_view
-    ~id
+    ~entity_is_public
+    ~actor_role
+    ~actor_group_id
+    ~actor_group_name
+    ~actor_is_omniscient_administrator
     ~name
-    ~members
-    ~description
-    ~(k : Group_view.t -> 'w)
+    ~short_name
+    ~collection_sources
+    ~(k : Collection_view.t -> 'w)
     : 'w
   =
   k {
     id;
     name;
-    members;
-    description;
+    short_name;
+    permission = sql_to_permission ~entity_is_public ~actor_role ~actor_group_id ~actor_group_name ~actor_is_omniscient_administrator;
+    sources = {collections = collection_sources};
   }

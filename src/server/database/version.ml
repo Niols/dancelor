@@ -8,6 +8,12 @@ open Form_to_sql
 
 module Version_sql = Version_sql.Sqlgg(Sqlgg_postgresql)
 
+let collection_source_names_for db ~actor_id version_ids =
+  let version_ids = match version_ids with `One_of ids -> `One_of (List.map Version_id.unsafe_to_any ids) | `All -> `All in
+  Utils.fold_to_get_list
+    (Version_sql.Fold.collection_source_names_for db ~actor_id ~item_ids: version_ids)
+    (fun k ~item_id -> collection_sql_to_name ~k: (k @@ Version_id.unsafe_of_any item_id))
+
 let get_tune_extra_names_for db version_ids =
   Utils.fold_to_get_list
     (Version_sql.Fold.get_tune_extra_names_for db ~version_ids)
@@ -224,7 +230,7 @@ let get_content ~actor_id: _ id : Version_content.t option Lwt.t =
   )
 
 let search ~actor_id query : (Version_row.t * float) list Lwt.t =
-  let {Query.common = {terms}; specific = {Version_query.tune; key}} = query in
+  let {Query.common = {terms; collection}; specific = {Version_query.tune; key}} = query in
   Connection.with_ @@ fun db ->
   let%lwt tune_composers_for = get_tune_composers_for db `All in
   let%lwt book_sources_for = get_book_sources_for db ~actor_id `All in
@@ -232,6 +238,7 @@ let search ~actor_id query : (Version_row.t * float) list Lwt.t =
   Version_sql.List.search
     db
     ~terms
+    ~collection: (Utils.option_to_sql collection)
     ~key: (Option.map (List.map Music.Key.to_string) key)
     ~tune_kind: tune.kind
     ~tune_composer: (Utils.option_to_sql tune.composer)

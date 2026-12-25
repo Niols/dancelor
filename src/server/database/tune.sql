@@ -114,13 +114,6 @@ INSERT INTO "recommended_tunes" (
     @dance_id
 );
 
--- @tune_rows | include: reuse
-SELECT
-    "id",
-    "name",
-    "kind"
-FROM "tunes";
-
 -- @get_rows
 WITH "tunes" AS &tune_rows
 SELECT *
@@ -161,6 +154,7 @@ FROM "tunes"
 JOIN "tune_rows" ON "tunes"."id" = "tune_rows"."id"
 WHERE
     (@terms = '' OR @terms <% "tunes"."name" OR make_name_search(@terms) <% "name_search")
+    AND @collection { Some { EXISTS (SELECT 1 FROM "collection_items" WHERE "item_id" = "tunes"."id" AND "collection_id" IN @collection) } | None { TRUE } }
     AND { "tunes"."kind" IN @kind }?
     AND @composer { Some { EXISTS (SELECT 1 FROM "tune_composers" WHERE "tune_id" = "tunes"."id" AND "composer_id" IN @composer) } | None { TRUE } }
 ORDER BY "score" DESC, "name_search" ASC, "name" ASC, "id" ASC;
@@ -221,9 +215,9 @@ JOIN "persons" ON "dance_devisers"."deviser_id" = "persons"."id"
 JOIN "dances" USING ("dance_id");
 
 -- @get_versions_for
-WITH "versions" AS &version_rows
+WITH "version_rows_without_tunes" AS &version_rows_without_tunes
 SELECT *
-FROM "versions"
+FROM "version_rows_without_tunes"
 WHERE @tune_ids { One_of { "tune_id" IN @tune_ids } | All { TRUE } };
 
 -- @get_book_sources_for_versions_of

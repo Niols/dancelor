@@ -9,12 +9,21 @@ let subtitles dance = [
 ]
 
 let actions (dance : Dance_view.t) = [
-  Add_to.button_to_book
-    ~source_type: "dance"
-    ~source_id: Dance_name.id
-    ~source_format: Formatters.Dance.name
-    Endpoints.Book.Add_dance_to_contents
-    (Dance_view.to_name dance);
+  (
+    Add_to.button_to_book
+      ~source_type: "dance"
+      ~source_id: Dance_name.id
+      ~source_format: Formatters.Dance.name
+      Endpoints.Book.Add_dance_to_contents
+      (Dance_view.to_name dance)
+  );
+  (
+    Add_to.button_to_collection
+      ~source_type: "dance"
+      ~source_id: Dance_name.id
+      ~source_format: Formatters.Dance.name
+      (Dance_view.to_name dance)
+  );
   (
     match%lwt Main_page.can_update_public () with
     | None -> lwt_nil
@@ -83,19 +92,23 @@ let body (dance : Dance_view.t) = [
         ];
       ]
   );
-  div
-    [
-      h3 [txt "Recommended Tunes"];
-      (
-        match dance.tunes with
-        | [] ->
-          txt @@
-          "There are no recommended tunes for this dance. " ^
-          "Dancelor is not all-knowing: go check the Strathspey Database! " ^
-          "And if you find something that is not known here, report it to someone."
-        | tunes -> Tables.tunes tunes
-      );
+  div [
+    h3 [txt "Recommended Tunes"];
+    (
+      match dance.tunes with
+      | [] ->
+        txt @@
+        "There are no recommended tunes for this dance. " ^
+        "Dancelor is not all-knowing: go check the Strathspey Database! " ^
+        "And if you find something that is not known here, report it to someone."
+      | tunes -> Tables.tunes tunes
+    );
+  ];
+  div [
+    quick_explorer_links [
+      ("collections containing this dance", Entity_query.specific_only (`Collection (Collection_query.make_specific ~contains: [dance.id] ())));
     ];
+  ];
 ]
 
 let view in_search id =

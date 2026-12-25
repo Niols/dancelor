@@ -115,6 +115,7 @@ FROM "dances"
 JOIN "dance_rows" ON "dances"."id" = "dance_rows"."id"
 WHERE
     (@terms = '' OR @terms <% "dances"."name" OR make_name_search(@terms) <% "name_search")
+    AND @collection { Some { EXISTS (SELECT 1 FROM "collection_items" WHERE "item_id" = "dances"."id" AND "collection_id" IN @collection) } | None { TRUE } }
     AND @deviser { Some { EXISTS (SELECT 1 FROM "dance_devisers" WHERE "dance_id" = "dances"."id" AND "deviser_id" IN @deviser) } | None { TRUE } }
 ORDER BY "score" DESC, "name_search" ASC, "name" ASC, "id" ASC;
 
@@ -126,13 +127,23 @@ FROM "dance_extra_names"
 WHERE @dance_ids { One_of { "dance_id" IN @dance_ids } | All { TRUE } }
 ORDER BY "extra_name";
 
--- @get_devisers_for
-WITH "persons" AS &person_rows
+-- @deviser_names_for
+WITH "person_names" AS &person_names
 SELECT
     "dance_id",
-    "persons".*
+    "person_names".*
 FROM "dance_devisers"
-JOIN "persons" ON "dance_devisers"."deviser_id" = "persons"."id"
+JOIN "person_names" ON "dance_devisers"."deviser_id" = "person_names"."id"
+WHERE @dance_ids { One_of { "dance_id" IN @dance_ids } | All { TRUE } }
+ORDER BY "index";
+
+-- @deviser_rows_for
+WITH "person_rows" AS &person_rows
+SELECT
+    "dance_id",
+    "person_rows".*
+FROM "dance_devisers"
+JOIN "person_rows" ON "dance_devisers"."deviser_id" = "person_rows"."id"
 WHERE @dance_ids { One_of { "dance_id" IN @dance_ids } | All { TRUE } }
 ORDER BY "index";
 
@@ -166,4 +177,18 @@ SELECT
     "books".*
 FROM "dance_book_sources"
 JOIN "books" ON "dance_book_sources"."book_id" = "books"."id"
+WHERE @dance_ids { One_of { "dance_id" IN @dance_ids } | All { TRUE } };
+
+-- @collection_source_names_for_devisers_of
+WITH "collection_source_names" AS &collection_source_names
+SELECT "collection_source_names".*
+FROM "collection_source_names"
+JOIN "dance_devisers" ON "dance_devisers"."deviser_id" = "collection_source_names"."item_id"
+WHERE @dance_ids { One_of { "dance_id" IN @dance_ids } | All { TRUE } };
+
+-- @collection_source_names_for_tunes_of
+WITH "collection_source_names" AS &collection_source_names
+SELECT "collection_source_names".*
+FROM "collection_source_names"
+JOIN "recommended_tunes" ON "recommended_tunes"."tune_id" = "collection_source_names"."item_id"
 WHERE @dance_ids { One_of { "dance_id" IN @dance_ids } | All { TRUE } };

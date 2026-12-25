@@ -7,24 +7,31 @@ let resource_type env id =
   | Some (#Resource_type.t as type_) -> lwt type_
   | _ -> Shared.reject_can_get ()
 
+let entity_type env id =
+  let actor_id = Environment.actor_id env in
+  match%lwt Database.Entity.get_type ~actor_id id with
+  | Some type_ -> lwt type_
+  | _ -> Shared.reject_can_get ()
+
 let entity_rows env ids =
-  let (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, user_ids, group_ids) =
+  let (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, collection_ids, user_ids, group_ids) =
     List.fold_left
       (fun
-          (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, user_ids, group_ids)
+          (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, collection_ids, user_ids, group_ids)
           id
         ->
         match id with
-        | `Person id -> (id :: person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, user_ids, group_ids)
-        | `Dance id -> (person_ids, id :: dance_ids, tune_ids, version_ids, set_ids, book_ids, user_ids, group_ids)
-        | `Tune id -> (person_ids, dance_ids, id :: tune_ids, version_ids, set_ids, book_ids, user_ids, group_ids)
-        | `Version id -> (person_ids, dance_ids, tune_ids, id :: version_ids, set_ids, book_ids, user_ids, group_ids)
-        | `Set id -> (person_ids, dance_ids, tune_ids, version_ids, id :: set_ids, book_ids, user_ids, group_ids)
-        | `Book id -> (person_ids, dance_ids, tune_ids, version_ids, set_ids, id :: book_ids, user_ids, group_ids)
-        | `User id -> (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, id :: user_ids, group_ids)
-        | `Group id -> (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, user_ids, id :: group_ids)
+        | `Person id -> (id :: person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, collection_ids, user_ids, group_ids)
+        | `Dance id -> (person_ids, id :: dance_ids, tune_ids, version_ids, set_ids, book_ids, collection_ids, user_ids, group_ids)
+        | `Tune id -> (person_ids, dance_ids, id :: tune_ids, version_ids, set_ids, book_ids, collection_ids, user_ids, group_ids)
+        | `Version id -> (person_ids, dance_ids, tune_ids, id :: version_ids, set_ids, book_ids, collection_ids, user_ids, group_ids)
+        | `Set id -> (person_ids, dance_ids, tune_ids, version_ids, id :: set_ids, book_ids, collection_ids, user_ids, group_ids)
+        | `Book id -> (person_ids, dance_ids, tune_ids, version_ids, set_ids, id :: book_ids, collection_ids, user_ids, group_ids)
+        | `Collection id -> (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, id :: collection_ids, user_ids, group_ids)
+        | `User id -> (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, collection_ids, id :: user_ids, group_ids)
+        | `Group id -> (person_ids, dance_ids, tune_ids, version_ids, set_ids, book_ids, collection_ids, user_ids, id :: group_ids)
       )
-      ([], [], [], [], [], [], [], [])
+      ([], [], [], [], [], [], [], [], [])
       ids
   in
   let%lwt row_for_person = Person.get_row_for env person_ids
@@ -33,6 +40,7 @@ let entity_rows env ids =
   and row_for_version = Version.get_row_for env version_ids
   and row_for_set = Set.get_row_for env set_ids
   and row_for_book = Book.get_row_for env book_ids
+  and row_for_collection = Collection.get_row_for env collection_ids
   and row_for_user = User.get_row_for env user_ids
   and row_for_group = Group.get_row_for env group_ids
   in
@@ -46,6 +54,7 @@ let entity_rows env ids =
         | `Version id -> Option.map Resource_row.version @@ row_for_version id
         | `Set id -> Option.map Resource_row.set @@ row_for_set id
         | `Book id -> Option.map Resource_row.book @@ row_for_book id
+        | `Collection id -> Option.map Resource_row.collection @@ row_for_collection id
         (* principals *)
         | `User id -> Option.map Principal_row.user @@ row_for_user id
         | `Group id -> Option.map Principal_row.group @@ row_for_group id
@@ -55,6 +64,16 @@ let entity_rows env ids =
 let principal_row env (id : Principal_id.t) : Principal_row.t Lwt.t =
   let%lwt rows =
     List.map (function #Principal_row.t as r -> r | _ -> assert false)
+    <$> entity_rows env [id]
+  in
+  match rows with
+  | [] -> Shared.reject_can_get ()
+  | [row] -> lwt row
+  | _ -> assert false
+
+let entity_row env (id : Entity_id.t) : Entity_row.t Lwt.t =
+  let%lwt rows =
+    List.map (function #Entity_row.t as r -> r | _ -> assert false)
     <$> entity_rows env [id]
   in
   match rows with
@@ -143,6 +162,9 @@ let search'_set env query =
 let search'_book env query =
   Search_result.map (Pair.map_fst Resource_row.book) <$> Book.search' env query
 
+let search'_collection env query =
+  Search_result.map (Pair.map_fst Resource_row.collection) <$> Collection.search' env query
+
 let search'_user env query =
   Search_result.map (Pair.map_fst Principal_row.user) <$> User.search' env query
 
@@ -167,6 +189,9 @@ module Generic_entity_search = struct
 
   let book env common =
     search'_book env {common; specific = Book_query.make_specific ()}
+
+  let collection env common =
+    search'_collection env {common; specific = Collection_query.make_specific ()}
 
   let user env common =
     search'_user env {common; specific = User_query.make_specific ()}
@@ -220,9 +245,9 @@ let cache_resources : (Environment.cache_key * Resource_query.t, (Resource_row.t
 let search_resources' =
   let search_resources' =
     Generic_entity_search.make
-      ~search_functions: Generic_entity_search.[person; dance; tune; version; set; book]
+      ~search_functions: Generic_entity_search.[person; dance; tune; version; set; book; collection]
       ~restrict_result_type: (function
-        | (`Person _ | `Dance _ | `Tune _ | `Version _ | `Set _ | `Book _) as r -> r
+        | (`Person _ | `Dance _ | `Tune _ | `Version _ | `Set _ | `Book _ | `Collection _) as r -> r
         | _ -> assert false
       )
   in
@@ -236,6 +261,7 @@ let search_resources' =
     | Some`Version specific -> search'_version env {common; specific}
     | Some`Set specific -> search'_set env {common; specific}
     | Some`Book specific -> search'_book env {common; specific}
+    | Some`Collection specific -> search'_collection env {common; specific}
 
 let search_resources env slice query =
   let%lwt {total; items} = search_resources' env query in
@@ -249,6 +275,37 @@ let search_resources_context_5_10 env query element =
     Madge_server.shortcut_not_found "Could not find the given element in the search results."
   | Some List.{index; total; next; previous; element = _} ->
     lwt {Search_context_result.index; total; next; previous}
+
+let cache_entities : (Environment.cache_key * Entity_query.t, (Entity_row.t * float) Search_result.t Lwt.t) Cache.t =
+  Cache.create ~lifetime: (Time.duration_of_minutes 1.) ()
+
+let search_entities' =
+  let search_entities' =
+    Generic_entity_search.make
+      ~search_functions: Generic_entity_search.[user; group; person; dance; tune; version; set; book; collection]
+      ~restrict_result_type: (function
+        | (`User _ | `Group _ | `Person _ | `Dance _ | `Tune _ | `Version _ | `Set _ | `Book _ | `Collection _) as r -> r
+        | _ -> assert false
+      )
+  in
+  fun env ({common; specific}: Entity_query.t) ->
+    Cache.use ~cache: cache_entities ~key: (Environment.cache_key env, {common; specific}) @@ fun () ->
+    match specific with
+    | None -> search_entities' env common
+    | Some`User specific -> search'_user env {common; specific}
+    | Some`Group specific -> search'_group env {common; specific}
+    | Some`Person specific -> search'_person env {common; specific}
+    | Some`Dance specific -> search'_dance env {common; specific}
+    | Some`Tune specific -> search'_tune env {common; specific}
+    | Some`Version specific -> search'_version env {common; specific}
+    | Some`Set specific -> search'_set env {common; specific}
+    | Some`Book specific -> search'_book env {common; specific}
+    | Some`Collection specific -> search'_collection env {common; specific}
+
+let search_entities env slice query =
+  let%lwt {total; items} = search_entities' env query in
+  let items = List.map fst @@ Slice.list ~strict: false slice items in
+  lwt {Search_result.total; items}
 
 let assert_can_edit_permissions env db id f =
   let actor_id = Environment.actor_id env in
@@ -281,14 +338,35 @@ let set_permissions env id {Permissions_form.entity_is_public; actor_roles} =
   );%lwt
   Database.Entity.set_actor_roles db id actor_roles
 
+let add_to_collection env (item_id : Untagged_id.t) (collection_id : Collection_id.t) =
+  (* FIXME: make all the database endpoints take the database such that
+     endpoints like this one can share a transaction *)
+  let%lwt item_type = entity_type env item_id in
+  let item_id = Entity_id.of_untagged item_type item_id in
+  let%lwt form = Collection.get_form env collection_id in
+  if List.exists (fun row -> Entity_id.equal item_id (Entity_row.to_id row)) form.items then
+    lwt Endpoints.Entity.Add_to_collection_response.Already_in_collection
+  else
+    (
+      (* FIXME: A bit stupid to have to get a whole version row to put back into the
+         form when updating the database doesn't need the row at all. On the other
+         hand, updating the database doesn't happen this often. *)
+      let%lwt item_row = entity_row env item_id in
+      Collection.update env collection_id {form with items = form.items @ [item_row]};%lwt
+      lwt Endpoints.Entity.Add_to_collection_response.Added_to_collection
+    )
+
 let dispatch : type a r. Environment.t -> (a, r Lwt.t, r) Endpoints.Entity.t -> a = fun env endpoint ->
   match endpoint with
   | Principal_row -> principal_row env
   | Resource_type -> resource_type env
   | Resource_rows -> resource_rows env
+  | Entity_row -> entity_row env
   | Newest_resources -> newest_resources env
   | Search_principals -> search_principals env
   | Search_resources -> search_resources env
   | Search_resources_context_5_10 -> search_resources_context_5_10 env
+  | Search_entities -> search_entities env
   | Get_permissions -> get_permissions env
   | Set_permissions -> set_permissions env
+  | Add_to_collection -> add_to_collection env

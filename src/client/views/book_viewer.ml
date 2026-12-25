@@ -126,6 +126,13 @@ let view in_search id =
           ();
       ];
       (
+        Add_to.button_to_collection
+          ~source_type: "book"
+          ~source_id: Book_name.id
+          ~source_format: Formatters.Book.name
+          (Book_view.to_name book)
+      );
+      (
         lwt @@
           match Permission.edit_reason book.permission with
           | None -> []
@@ -183,6 +190,11 @@ let view in_search id =
       div [
         h3 [txt "Contents"];
         table_contents ~this_id: id book.contents;
+      ];
+      div [
+        quick_explorer_links [
+          ("collections containing this book", Entity_query.specific_only (`Collection (Collection_query.make_specific ~contains: [id] ())));
+        ];
       ];
     ]
 

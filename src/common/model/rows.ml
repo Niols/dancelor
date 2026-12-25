@@ -3,21 +3,12 @@ open Tags
 open Ids
 open Names
 
-module Person_row = struct
-  type t = Person_name.t = {
-    id: Person_id.t;
-    name: string;
-  }
-  [@@deriving eq, yojson, fields, show {with_path = false}]
-
-  let to_name = Fun.id
-end
-
 module User_row = struct
   type t = {
     id: User_id.t;
     username: Username.t;
     full_name: string option; [@default None]
+    sources: Source_names.collections;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
@@ -29,10 +20,23 @@ module Group_row = struct
   type t = {
     id: Group_id.t;
     name: string;
+    sources: Source_names.collections;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
-  let to_name : t -> Group_name.t = fun {id; name} -> {id; name}
+  let to_name : t -> Group_name.t = fun {id; name; _} -> {id; name}
+end
+
+module Person_row = struct
+  type t = {
+    id: Person_id.t;
+    name: string;
+    sources: Source_names.collections;
+  }
+  [@@deriving eq, yojson, fields, show {with_path = false}]
+
+  let to_name : t -> Person_name.t = fun {id; name; _} ->
+    {id; name}
 end
 
 module Dance_row = struct
@@ -42,7 +46,7 @@ module Dance_row = struct
     kind: Kind_dance.t;
     devisers: Person_name.t list; [@default []]
     disambiguation: string option; [@default None]
-    sources: Source_names.t;
+    sources: Source_names.collections_and_books;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
@@ -55,6 +59,7 @@ module Tune_row = struct
     name: string;
     kind: Kind_base.t;
     composers: Person_name.t list; [@default []]
+    sources: Source_names.collections;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
@@ -71,7 +76,7 @@ module Version_row = struct
   type t = {
     id: Version_id.t;
     tune: Tune_row.t;
-    sources: Source_names.t;
+    sources: Source_names.collections_and_books;
     disambiguation: string option; [@default None]
     arrangers: Person_name.t list; [@default []]
     content: content;
@@ -89,7 +94,7 @@ module Set_row = struct
     conceptors: Person_name.t list; [@default []]
     tunes: Version_name.t list; [@default []]
     permission: Permission.t;
-    sources: Source_names.t;
+    sources: Source_names.collections_and_books;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
@@ -104,10 +109,25 @@ module Book_row = struct
     date: Partial_date.t option; [@default None]
     authors: Person_name.t list; [@default []]
     permission: Permission.t;
+    sources: Source_names.collections;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
   let to_name : t -> Book_name.t = fun {id; name; short_name; _} ->
+    {id; name; short_name}
+end
+
+module Collection_row = struct
+  type t = {
+    id: Collection_id.t;
+    name: string;
+    short_name: string option; [@default None]
+    permission: Permission.t;
+    sources: Source_names.collections;
+  }
+  [@@deriving eq, yojson, fields, show {with_path = false}]
+
+  let to_name : t -> Collection_name.t = fun {id; name; short_name; _} ->
     {id; name; short_name}
 end
 
@@ -119,6 +139,7 @@ module Resource_row = struct
     | `Version of Version_row.t
     | `Set of Set_row.t
     | `Book of Book_row.t
+    | `Collection of Collection_row.t
   ]
   [@@deriving eq, yojson, variants, show {with_path = false}]
 
@@ -129,6 +150,7 @@ module Resource_row = struct
     | `Version v -> `Version v.id
     | `Set s -> `Set s.id
     | `Book b -> `Book b.id
+    | `Collection c -> `Collection c.id
 end
 
 module Principal_row = struct
@@ -155,6 +177,18 @@ module Entity_row = struct
     | `Version x -> Resource (`Version x)
     | `Set x -> Resource (`Set x)
     | `Book x -> Resource (`Book x)
+    | `Collection x -> Resource (`Collection x)
     | `User x -> Principal (`User x)
     | `Group x -> Principal (`Group x)
+
+  let to_id : t -> Entity_id.t = function
+    | `Person x -> `Person x.id
+    | `Dance x -> `Dance x.id
+    | `Tune x -> `Tune x.id
+    | `Version x -> `Version x.id
+    | `Set x -> `Set x.id
+    | `Book x -> `Book x.id
+    | `Collection x -> `Collection x.id
+    | `User x -> `User x.id
+    | `Group x -> `Group x.id
 end

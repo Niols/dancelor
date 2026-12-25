@@ -8,6 +8,12 @@ open Form_to_sql
 
 module Tune_sql = Tune_sql.Sqlgg(Sqlgg_postgresql)
 
+let collection_source_names_for db ~actor_id tune_ids =
+  let tune_ids = match tune_ids with `One_of ids -> `One_of (List.map Tune_id.unsafe_to_any ids) | `All -> `All in
+  Utils.fold_to_get_list
+    (Tune_sql.Fold.collection_source_names_for db ~actor_id ~item_ids: tune_ids)
+    (fun k ~item_id -> collection_sql_to_name ~k: (k @@ Tune_id.unsafe_of_any item_id))
+
 let get_extra_names_for db tune_ids =
   Utils.fold_to_get_list (Tune_sql.Fold.get_extra_names_for db ~tune_ids) (fun k ~tune_id ~extra_name -> k tune_id extra_name)
 
@@ -88,12 +94,13 @@ let get_form ~actor_id id : Tune_form.t option Lwt.t =
   Tune_sql.Single.get_form db ~id (tune_sql_to_form ~extra_names ~dances ~composers ~k: With_id.form)
 
 let search ~actor_id: _ query : (Tune_row.t * float) list Lwt.t =
-  let {Query.common = {terms}; specific = {Tune_query.kind; composer}} = query in
+  let {Query.common = {terms; collection}; specific = {Tune_query.kind; composer}} = query in
   Connection.with_ @@ fun db ->
   let%lwt composers_for = get_composers_for db `All in
   Tune_sql.List.search
     db
     ~terms
+    ~collection: (Utils.option_to_sql collection)
     ~kind
     ~composer: (Utils.option_to_sql composer)
     (fun ~score ~id -> tune_sql_to_row ~id ~composers: (composers_for id) ~k: (Pair.snoc score))

@@ -30,5 +30,5 @@ module Actor = struct
   [@@deriving eq, fields, yojson]
 
   let to_user_row {id; username; full_name; _} : User_row.t =
-    {id; username; full_name}
+    {id; username; full_name; sources = {collections = []}}
 end

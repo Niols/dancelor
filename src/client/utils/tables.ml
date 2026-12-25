@@ -112,6 +112,17 @@ let book_row ?classes ?onclick ?in_search ?(prefix = []) ?(suffix = []) (book : 
       suffix
     )
 
+let collection_row ?classes ?onclick ?in_search ?(prefix = []) ?(suffix = []) (collection : Collection_row.t) =
+  row
+    ?classes
+    ?onclick
+    (
+      prefix @
+      [td ~a: [a_colspan 3] [Formatters.Collection.name_row ~link: (onclick = None) ?in_search collection];
+      ] @
+      suffix
+    )
+
 let set_or_forbidden_row ?classes ?onclick ?in_search ?params ?(prefix = []) ?(suffix = []) (set : Set_row.t or_forbidden) =
   row
     ?classes
@@ -234,6 +245,7 @@ let entity_to_icon_and_string = function
   | `Version _ -> (Icon.Version, "Version")
   | `Set _ -> (Icon.Set, "Set")
   | `Book _ -> (Icon.Book, "Book")
+  | `Collection _ -> (Icon.Collection, "Collection")
   | `User _ -> (Icon.User, "User")
   | `Group _ -> (Icon.Group, "Group")
 
@@ -274,6 +286,7 @@ let entity_row ?classes ?onclick ?(prefix = []) ?(permission_suffix = true) ?(su
               | `Version _ -> None
               | `Set set -> Some set.Set_row.permission
               | `Book book -> Some book.Book_row.permission
+              | `Collection collection -> Some collection.Collection_row.permission
               | `User _ -> None
               | `Group _ -> None
             in
@@ -302,6 +315,7 @@ let entity_row ?classes ?onclick ?(prefix = []) ?(permission_suffix = true) ?(su
   | `Set set -> set_row ?classes ?onclick ?in_search ~prefix ~suffix set
   | `Tune tune -> tune_row ?classes ?onclick ?in_search ~prefix ~suffix tune
   | `Version version -> version_row ?classes ?onclick ?in_search ~prefix ~suffix version
+  | `Collection collection -> collection_row ?classes ?onclick ?in_search ~prefix ~suffix collection
   | `User user -> user_row ?classes ?onclick ~prefix ~suffix user
   | `Group group -> group_row ?classes ?onclick ~prefix ~suffix group
 

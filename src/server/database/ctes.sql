@@ -81,25 +81,17 @@ WHERE
     OR "actor_role" IS NOT NULL
     OR "actor_is_omniscient_administrator";
 
--- @person_rows | include: reuse
+-- @person_names | include: reuse
 SELECT
     "id",
     "name"
 FROM "persons";
 
--- @source_rows | include: reuse
+-- @person_rows | include: reuse
 SELECT
     "id",
-    "name",
-    "date"
-FROM "sources";
-
--- @book_names | include: reuse
-SELECT
-    "id",
-    "name",
-    "short_name"
-FROM "books";
+    "name"
+FROM "persons";
 
 -- @dance_rows | include: reuse
 SELECT
@@ -109,23 +101,20 @@ SELECT
     "disambiguation"
 FROM "dances";
 
--- @user_rows | include: reuse
+-- @tune_names | include: reuse
 SELECT
     "id",
-    "username",
-    "full_name"
-FROM "users";
+    "name"
+FROM "tunes";
 
--- @group_rows | include: reuse
-SELECT "id", "name"
-FROM "groups";
+-- @tune_rows | include: reuse
+SELECT
+    "id",
+    "name",
+    "kind"
+FROM "tunes";
 
--- @tune_ids_for_dances | include: reuse
-SELECT DISTINCT "tune_id"
-FROM "recommended_tunes"
-WHERE @dance_ids { One_of { "dance_id" IN @dance_ids } | All { TRUE } };
-
--- @version_rows | include: reuse
+-- @version_rows_without_tunes | include: reuse
 SELECT
     "id",
     "tune_id",
@@ -134,12 +123,145 @@ SELECT
     "monolithic_or_default_structure"
 FROM "versions";
 
+-- @version_rows | include: reuse
+WITH "version_rows_without_tunes" AS &version_rows_without_tunes
+SELECT
+    "version_rows_without_tunes".*,
+    "tunes"."name" AS "tune_name",
+    "tunes"."kind" AS "tune_kind"
+FROM "version_rows_without_tunes"
+JOIN "tunes" ON "version_rows_without_tunes"."tune_id" = "tunes"."id";
+
+-- @set_ids | include: reuse
+WITH "entities" AS &viewable_entities
+SELECT
+    "sets"."id", -- force typing as a `Set_id.t`
+    "entity_is_public",
+    "actor_role",
+    "actor_group_id",
+    "actor_group_name",
+    "actor_is_omniscient_administrator"
+FROM "sets"
+JOIN "entities" USING ("id");
+
+-- @set_rows | include: reuse
+WITH "set_ids" AS &set_ids
+SELECT
+    "set_ids".*,
+    "name",
+    "kind"
+FROM "set_ids"
+JOIN "sets" USING ("id");
+
+-- @book_names | include: reuse
+WITH "entities" AS &viewable_entities
+SELECT
+    "id",
+    "name",
+    "short_name"
+FROM "books"
+JOIN "entities" USING ("id");
+
+-- @book_ids | include: reuse
+WITH "entities" AS &viewable_entities
+SELECT
+    "books"."id", -- force typing as a `Book_id.t`
+    "entity_is_public",
+    "actor_role",
+    "actor_group_id",
+    "actor_group_name",
+    "actor_is_omniscient_administrator"
+FROM "books"
+JOIN "entities" USING ("id");
+
+-- @book_rows | include: reuse
+WITH "book_ids" AS &book_ids
+SELECT
+    "book_ids".*,
+    "name",
+    "short_name",
+    "date"
+FROM "book_ids"
+JOIN "books" USING ("id");
+
+-- @collection_ids | include: reuse
+WITH "entities" AS &viewable_entities
+SELECT
+    "collections"."id", -- force typing as a `Collection_id.t`
+    "entity_is_public",
+    "actor_role",
+    "actor_group_id",
+    "actor_group_name",
+    "actor_is_omniscient_administrator"
+FROM "collections"
+JOIN "entities" USING ("id");
+
+-- @collection_names | include: reuse
+WITH "collection_ids" AS &collection_ids
+SELECT
+    "id",
+    "name",
+    "short_name"
+FROM "collection_ids"
+JOIN "collections" USING ("id");
+
+-- @collection_rows | include: reuse
+WITH "collection_ids" AS &collection_ids
+SELECT
+    "collection_ids".*,
+    "name",
+    "short_name"
+FROM "collection_ids"
+JOIN "collections" USING ("id");
+
+-- @user_rows | include: reuse
+SELECT
+    "id",
+    "username",
+    "full_name"
+FROM "users";
+
+-- @group_rows | include: reuse
+SELECT
+    "id",
+    "name"
+FROM "groups";
+
+-- @tune_ids_for_dances | include: reuse
+SELECT DISTINCT "tune_id"
+FROM "recommended_tunes"
+WHERE @dance_ids { One_of { "dance_id" IN @dance_ids } | All { TRUE } };
+
 -- @version_names | include: reuse
 SELECT
     "versions"."id",
     "tunes"."name"
 FROM "versions"
 JOIN "tunes" ON "tunes"."id" = "versions"."tune_id";
+
+-- @collection_sources | include: reuse
+WITH "viewable_entities" AS &viewable_entities
+SELECT
+    "item_id",
+    "collection_id"
+FROM "collection_items"
+JOIN "viewable_entities" ON "viewable_entities"."id" = "collection_items"."collection_id";
+
+-- @collection_source_names | include: reuse
+WITH
+    "collection_sources" AS &collection_sources,
+    "collection_names" AS &collection_names
+SELECT
+    "item_id",
+    "collection_names".*
+FROM "collection_sources"
+JOIN "collection_names" ON "collection_names"."id" = "collection_sources"."collection_id";
+
+-- @collection_source_names_for
+WITH "collection_source_names" AS &collection_source_names
+SELECT *
+FROM "collection_source_names"
+WHERE @item_ids { One_of { "item_id" IN @item_ids } | All { TRUE } };
 
 -- @version_book_sources | include: reuse
 WITH "viewable_entities" AS &viewable_entities
@@ -176,11 +298,9 @@ WHERE
     AND "books"."is_source";
 
 -- @dance_book_sources | include: reuse
-WITH "viewable_entities" AS &viewable_entities
 SELECT "dance_id", "book_id"
 FROM "book_content_pages"
 JOIN "books" ON "books"."id" = "book_content_pages"."book_id"
-JOIN "viewable_entities" ON "viewable_entities"."id" = "books"."id"
 WHERE
     "dance_id" IS NOT NULL
     AND "books"."is_source";

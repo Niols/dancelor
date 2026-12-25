@@ -32,4 +32,4 @@ val set_is_public : Connection.t -> 'tag Id.t -> bool -> unit Lwt.t
 
 val set_actor_roles : Connection.t -> 'tag Id.t -> (Principal_row.t * Permission.actor_role) list -> unit Lwt.t
 
-val get_type : actor_id: User_id.t option -> Untagged.t Id.t -> Entity_type.t option Lwt.t
+val get_type : actor_id: User_id.t option -> Untagged_id.t -> Entity_type.t option Lwt.t

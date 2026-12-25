@@ -10,6 +10,7 @@ module Endpoints = struct
   | Dance : ('a, 'w, 'r) Dance.t -> ('a, 'w, 'r) t
   | Set : ('a, 'w, 'r) Set.t -> ('a, 'w, 'r) t
   | Tune : ('a, 'w, 'r) Tune.t -> ('a, 'w, 'r) t
+  | Collection : ('a, 'w, 'r) Collection.t -> ('a, 'w, 'r) t
   (* principals *)
   | User : ('a, 'w, 'r) User.t -> ('a, 'w, 'r) t
   | Group : ('a, 'w, 'r) Group.t -> ('a, 'w, 'r) t
@@ -33,6 +34,7 @@ include Madge.Make_endpoints(struct
       | Dance endpoint -> literal "dance" @@ Dance.route endpoint
       | Set endpoint -> literal "set" @@ Set.route endpoint
       | Tune endpoint -> literal "tune" @@ Tune.route endpoint
+      | Collection endpoint -> literal "collection" @@ Collection.route endpoint
       | Entity endpoint -> literal "entity" @@ Entity.route endpoint
       | User endpoint -> literal "user" @@ User.route endpoint
       | Group endpoint -> literal "group" @@ Group.route endpoint

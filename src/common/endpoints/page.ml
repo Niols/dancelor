@@ -53,6 +53,12 @@ type (_, _, _) book =
   | Preview : (Book_id.t -> int -> 'w, 'w, Void.t) book
 [@@deriving madge]
 
+type (_, _, _) collection =
+  | Add : ('w, 'w, Void.t) collection
+  | Edit : (Collection_id.t -> 'w, 'w, Void.t) collection
+  | View : (In_search.t option -> Collection_id.t -> 'w, 'w, Void.t) collection
+[@@deriving madge]
+
 type (_, _, _) user =
   | Create : ('w, 'w, Void.t) user
   | Edit : (User_id.t -> 'w, 'w, Void.t) user
@@ -74,7 +80,7 @@ type (_, _, _) admin =
 type (_, _, _) t =
   | Index : ('w, 'w, Void.t) t
   | Explore : (string -> int -> 'w, 'w, Void.t) t
-  | Entity : (Untagged.t Id.t -> 'w, 'w, Void.t) t
+  | Entity : (Untagged_id.t -> 'w, 'w, Void.t) t
   (* lifted endpoints *)
   | Person : ('a, 'w, 'r) person -> ('a, 'w, 'r) t
   | Dance : ('a, 'w, 'r) dance -> ('a, 'w, 'r) t
@@ -82,6 +88,7 @@ type (_, _, _) t =
   | Version : ('a, 'w, 'r) version -> ('a, 'w, 'r) t
   | Set : ('a, 'w, 'r) set -> ('a, 'w, 'r) t
   | Book : ('a, 'w, 'r) book -> ('a, 'w, 'r) t
+  | Collection : ('a, 'w, 'r) collection -> ('a, 'w, 'r) t
   | User : ('a, 'w, 'r) user -> ('a, 'w, 'r) t
   | Group : ('a, 'w, 'r) group -> ('a, 'w, 'r) t
   | Admin : ('a, 'w, 'r) admin -> ('a, 'w, 'r) t
@@ -134,6 +141,13 @@ let route_book : type a w r. (a, w, r) book -> (a, w, r) route =
     | Edit -> literal "edit" @@ variable (module Book_id) @@ void ()
     | Preview -> literal "preview" @@ variable (module Book_id) @@ literal "page" @@ variable (module SInt_1) @@ void ()
 
+let route_collection : type a w r. (a, w, r) collection -> (a, w, r) route =
+  let open Route in
+  function
+    | View -> literal "view" @@ query_str_opt "in-search" (module In_search) @@ variable (module Collection_id) @@ void ()
+    | Add -> literal "add" @@ void ()
+    | Edit -> literal "edit" @@ variable (module Collection_id) @@ void ()
+
 let route_user : type a w r. (a, w, r) user -> (a, w, r) route =
   let open Route in
   function
@@ -167,6 +181,7 @@ let route : type a w r. (a, w, r) t -> (a, w, r) route =
     | Version page -> literal "version" @@ route_version page
     | Set page -> literal "set" @@ route_set page
     | Book page -> literal "book" @@ route_book page
+    | Collection page -> literal "collection" @@ route_collection page
     | User page -> literal "user" @@ route_user page
     | Group page -> literal "group" @@ route_group page
     | Admin page -> literal "admin" @@ route_admin page
@@ -182,6 +197,7 @@ let href_person ?in_search person = href (Person View) in_search person
 let href_set ?in_search set = href (Set View) in_search set
 let href_tune ?in_search tune = href (Tune View) in_search tune
 let href_version ?in_search ?in_set version = href (Version View) in_search in_set version
+let href_collection ?in_search collection = href (Collection View) in_search collection
 let href_user user = href (User View) user
 let href_group group = href (Group View) group
 
@@ -194,6 +210,7 @@ let href_entity_full ?in_search entity =
   | `Dance dance -> href_dance ?in_search dance
   | `Book book -> href_book ?in_search book
   | `Tune tune -> href_tune ?in_search tune
+  | `Collection collection -> href_collection ?in_search collection
   (* principals *)
   | `User user -> href_user user
   | `Group group -> href_group group
@@ -208,6 +225,9 @@ let consume : type a w r. return: w -> (a, w, r) t -> a = fun ~return: value end
   | Book Edit -> const value
   | Book View -> const2 value
   | Book Preview -> const2 value
+  | Collection Add -> value
+  | Collection Edit -> const value
+  | Collection View -> const2 value
   | Dance View -> const2 value
   | Dance Add -> value
   | Dance Edit -> const value

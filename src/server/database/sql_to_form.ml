@@ -85,6 +85,7 @@ let version_sql_to_form
       tune =
       tune_sql_to_row
         ~id: tune_id
+        ~collection_sources: []
         ~name: tune_name
         ~kind: tune_kind
         ~composers: tune_composers
@@ -144,6 +145,23 @@ let book_sql_to_form
       remark = Option.map NEString.of_string_exn remark;
       scddb_id = Option.map Int64.to_int scddb_id;
       is_source;
+    };
+  }
+
+let collection_sql_to_form
+    ~id
+    ~name
+    ~short_name
+    ~items
+    ~(k : (Collection_id.t, Collection_form.t) With_id.t -> 'w)
+    : 'w
+  =
+  k {
+    id;
+    form = {
+      name = NEString.of_string_exn name;
+      short_name = Option.map NEString.of_string_exn short_name;
+      items;
     };
   }
 

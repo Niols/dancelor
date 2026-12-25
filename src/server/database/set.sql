@@ -104,11 +104,6 @@ INSERT INTO "set_content_items" (
     @version_parameter_display_composer
 );
 
--- @set_rows | include: reuse
-WITH "entities" AS &viewable_entities
-SELECT "entities".*, "name", "kind"
-FROM "sets" JOIN "entities" USING ("id");
-
 -- @get_rows
 WITH "sets" AS &set_rows
 SELECT *
@@ -116,16 +111,16 @@ FROM "sets"
 WHERE "sets"."id" IN @ids;
 
 -- @get_view
-WITH "entities" AS &viewable_entities
+WITH "set_ids" AS &set_ids
 SELECT
-    "entities".*,
+    "set_ids".*,
     "name",
     "kind",
     "order",
     "remark"
-FROM "sets"
-JOIN "entities" USING ("id")
-WHERE "sets"."id" = @id
+FROM "set_ids"
+JOIN "sets" USING ("id")
+WHERE "id" = @id
 LIMIT 1;
 
 -- @get_form
@@ -152,6 +147,7 @@ FROM "sets"
 JOIN "set_rows" ON "sets"."id" = "set_rows"."id"
 WHERE
     (@terms = '' OR @terms <% "sets"."name" OR make_name_search(@terms) <% "name_search")
+    AND @collection { Some { EXISTS (SELECT 1 FROM "collection_items" WHERE "item_id" = "sets"."id" AND "collection_id" IN @collection) } | None { TRUE } }
     AND @conceptor { Some { EXISTS (SELECT 1 FROM "set_conceptors" WHERE "set_id" = "sets"."id" AND "conceptor_id" IN @conceptor) } | None { TRUE } }
     AND @contains_version { Some { EXISTS (SELECT 1 FROM "set_content_items" WHERE "set_id" = "sets"."id" AND "version_id" IN @contains_version ) } | None { TRUE } }
     AND @contains_tune { Some { EXISTS (SELECT 1 FROM "set_content_items" JOIN "versions" ON "set_content_items"."version_id" = "versions"."id" WHERE "set_content_items"."set_id" = "sets"."id" AND "versions"."tune_id" IN @contains_tune ) } | None { TRUE } }
@@ -240,6 +236,15 @@ SELECT "version_id", "persons".*
 FROM "versions"
 JOIN "version_arrangers" USING ("version_id")
 JOIN "persons" ON "version_arrangers"."arranger_id" = "persons"."id";
+
+-- @collection_source_names_for_versions_of
+WITH "collection_source_names" AS &collection_source_names
+SELECT DISTINCT
+    "version_id",
+    "collection_source_names".*
+FROM "collection_source_names"
+JOIN "set_content_items" ON "set_content_items"."version_id" = "collection_source_names"."item_id"
+WHERE @set_ids { One_of { "set_id" IN @set_ids } | All { TRUE } };
 
 -- @book_source_names_for
 WITH

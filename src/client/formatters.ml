@@ -264,6 +264,24 @@ module Book = struct
     date @ [txt " "] @ editors
 end
 
+module Collection = struct
+  let name ?(link = true) ?in_search (collection : Collection_name.t) =
+    if link then
+      a
+        ~a: [R.a_href @@ S.map (fun in_search -> Endpoints.Page.href_collection ?in_search collection.id) (switch_signal_option in_search)]
+        [txt collection.name]
+    else
+      txt collection.name
+
+  let name_row ?(link = true) ?in_search (collection : Collection_row.t) =
+    if link then
+      a
+        ~a: [R.a_href @@ S.map (fun in_search -> Endpoints.Page.href_collection ?in_search collection.id) (switch_signal_option in_search)]
+        [txt collection.name]
+    else
+      txt collection.name
+end
+
 module User = struct
   let username ?(link = true) (user : User_name.t) =
     if link then
