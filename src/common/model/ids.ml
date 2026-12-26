@@ -12,6 +12,7 @@ module Make (Tag : Tag) = struct
   (* For URI serialisation *)
   let to_string = Id.to_string
   let of_string = Id.of_string
+  let of_string_exn = Id.of_string_exn
 end
 
 module User_id = Make(User_tag)

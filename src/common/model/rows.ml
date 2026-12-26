@@ -4,13 +4,14 @@ open Ids
 open Names
 
 module Person_row = struct
-  type t = Person_name.t = {
+  type t = {
     id: Person_id.t;
     name: string;
   }
   [@@deriving eq, yojson, fields, show {with_path = false}]
 
-  let to_name = Fun.id
+  let to_name : t -> Person_name.t = fun {id; name} ->
+    {id; name}
 end
 
 module User_row = struct
@@ -87,7 +88,7 @@ module Set_row = struct
     name: string;
     kind: Kind_dance.t;
     conceptors: Person_name.t list; [@default []]
-    tunes: Version_name.t list; [@default []]
+    versions: Version_name.t list; [@default []]
     permission: Permission.t;
     sources: Source_names.t;
   }

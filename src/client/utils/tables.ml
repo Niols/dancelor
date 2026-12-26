@@ -36,7 +36,7 @@ let person_row ?classes ?onclick ?in_search ?(prefix = []) ?(suffix = []) (perso
     ?onclick
     (
       prefix @
-      [td ~a: [a_colspan 3] [Formatters.Person.name ~link: (onclick = None) ?in_search person];
+      [td ~a: [a_colspan 3] [Formatters.Person.name_row ~link: (onclick = None) ?in_search person];
       ] @
       suffix
     )

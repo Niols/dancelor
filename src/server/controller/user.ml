@@ -8,7 +8,8 @@ module Log = (val Logs.src_log @@ Logs.Src.create "server.controller.user": Logs
    long time. *)
 
 let get_row_for _env ids =
-  Database.User.get_row_for ids
+  Database.with_ @@ fun db ->
+  Database.User.get_row_for db ids
 
 let get_row env id =
   match%lwt (fun f -> f id) <$> get_row_for env [id] with
@@ -20,26 +21,30 @@ let get_rows env ids =
   lwt @@ List.filter_map row_for ids
 
 let get_view _env id =
-  match%lwt Database.User.get_view id with
+  Database.with_ @@ fun db ->
+  match%lwt Database.User.get_view db id with
   | None -> Shared.reject_can_get ()
   | Some view -> lwt view
 
 let get_form env id =
   let%lwt _ = get_view env id in
   Shared.assert_can_edit_user env id @@ fun () ->
-  Option.get <$> Database.User.get_form id
+  Database.with_ @@ fun db ->
+  Option.get <$> Database.User.get_form db id
 
 let update env id (user : User_form.t) =
   let%lwt _ = get_view env id in
   Shared.assert_can_edit_user env id @@ fun () ->
-  Database.User.update id user
+  Database.with_ @@ fun db ->
+  Database.User.update db id user
 
 let cache : (Environment.cache_key * User_query.t, (User_row.t * float) Search_result.t Lwt.t) Cache.t =
   Cache.create ~lifetime: (Time.duration_of_minutes 1.) ()
 
 let search' env query =
   Cache.use ~cache ~key: (Environment.cache_key env, query) @@ fun () ->
-  let%lwt items = Database.User.search query in
+  Database.with_ @@ fun db ->
+  let%lwt items = Database.User.search db query in
   lwt {Search_result.total = List.length items; items}
 
 let search env slice query =
@@ -62,13 +67,14 @@ let sign_in env username password remember_me =
     Log.info (fun m -> m "Rejecting because already signed in.");
     lwt_none
   | Anonymous ->
+    Database.with_ @@ fun db ->
     (* FIXME: should be included in [get_password_from_username] except we return a user  *)
-    match%lwt Database.User.get_actor_from_username username with
+    match%lwt Database.User.get_actor_from_username db username with
     | None ->
       Log.info (fun m -> m "Rejecting because of wrong username.");
       lwt_none
     | Some actor ->
-      match%lwt Database.User.get_password_from_username username with
+      match%lwt Database.User.get_password_from_username db username with
       | None ->
         Log.info (fun m -> m "Rejecting because user has no password.");
         lwt_none
@@ -95,19 +101,22 @@ let create env (user : User_form.t) =
      is only available on the server side (NesHashedSecretUnix), not in common code. *)
   let password_reset_token_hash = Password_reset_token_hash.make ~clear: token in
   let password_reset_token_max_date = Time.make_in_the_future three_days in
+  Database.with_ @@ fun db ->
   let%lwt id =
     Database.User.create
+      db
       user
       ~password_reset_token_hash
       ~password_reset_token_max_date
   in
-  let%lwt user = Option.get <$> Database.User.get_row id in
+  let%lwt user = Option.get <$> Database.User.get_row db id in
   lwt (user, token)
 
 let prepare_reset_password env username =
   Shared.assert_can_administrate env @@ fun _admin ->
   Log.info (fun m -> m "Preparing password reset for user `%s`." (Username.to_string username));
-  match%lwt Database.User.get_actor_from_username username with
+  Database.with_ @@ fun db ->
+  match%lwt Database.User.get_actor_from_username db username with
   | None ->
     Log.info (fun m -> m "Rejecting because username not found.");
     Madge_server.shortcut_bad_request "User not found."
@@ -117,19 +126,20 @@ let prepare_reset_password env username =
        is only available on the server side (NesHashedSecretUnix), not in common code. *)
     let hashed_token = Password_reset_token_hash.make ~clear: token in
     let max_date = Time.make_in_the_future three_days in
-    Database.User.set_password_reset_token actor.id hashed_token max_date;%lwt
+    Database.User.set_password_reset_token db actor.id hashed_token max_date;%lwt
     Log.info (fun m -> m "Password reset token generated for user `%s`." (Username.to_string username));
     lwt token
 
 let reset_password username token password =
   Log.info (fun m -> m "Attempt to reset password for user `%s`." (Username.to_string username));
+  Database.with_ @@ fun db ->
   (* FIXME: should be included in [get_password_reset_token_from_username] except we return a user  *)
-  match%lwt Database.User.get_actor_from_username username with
+  match%lwt Database.User.get_actor_from_username db username with
   | None ->
     Log.info (fun m -> m "Rejecting because of wrong username.");
     Madge_server.shortcut_forbidden_no_leak ()
   | Some actor ->
-    match%lwt Database.User.get_password_reset_token_from_username username with
+    match%lwt Database.User.get_password_reset_token_from_username db username with
     | None ->
       Log.info (fun m -> m "Rejecting because of lack of token.");
       Madge_server.shortcut_forbidden_no_leak ()
@@ -151,12 +161,13 @@ let reset_password username token password =
           (* NOTE: We should use Password_hashed.make here, but HashedSecret.make
              is only available on the server side (NesHashedSecretUnix), not in common code. *)
           let password = Password_hash.make ~clear: password in
-          Database.User.set_password actor.id password
+          Database.User.set_password db actor.id password
         )
 
 let set_omniscience env value =
   Shared.assert_can_administrate env @@ fun actor ->
-  Database.User.set_omniscience actor.id value
+  Database.with_ @@ fun db ->
+  Database.User.set_omniscience db actor.id value
 
 (* Dispatch *)
 

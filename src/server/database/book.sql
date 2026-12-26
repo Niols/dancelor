@@ -35,17 +35,6 @@ WHERE "id" = @id;
 DELETE FROM "books"
 WHERE "id" = @id;
 
--- @get_authors
-SELECT "author_id"
-FROM "book_authors"
-WHERE "book_id" = @book_id;
-
--- @get_all_authors
-SELECT
-    "book_id",
-    "author_id"
-FROM "book_authors";
-
 -- @delete_all_authors
 DELETE FROM "book_authors"
 WHERE "book_id" = @book_id;
@@ -272,14 +261,23 @@ ORDER BY
     "name" ASC,
     "id" ASC;
 
--- @get_authors_for
-WITH "persons" AS &person_rows
+-- @author_names_for
+WITH "person_names" AS &person_names
 SELECT
     "book_id",
-    "persons".*
+    "person_names".*
 FROM "book_authors"
-JOIN "persons" ON "book_authors"."author_id" = "persons"."id"
-WHERE @book_ids { One_of { "book_id" IN @book_ids } | All { TRUE } };
+JOIN "person_names" ON "book_authors"."author_id" = "person_names"."id"
+WHERE "book_id" IN @book_ids;
+
+-- @author_rows_for
+WITH "person_rows" AS &person_rows
+SELECT
+    "book_id",
+    "person_rows".*
+FROM "book_authors"
+JOIN "person_rows" ON "book_authors"."author_id" = "person_rows"."id"
+WHERE "book_id" IN @book_ids;
 
 -- @get_content_for
 WITH "set_permissions" AS &viewable_entities
@@ -318,21 +316,22 @@ FROM "book_content_pages"
 LEFT JOIN "dances" ON "book_content_pages"."dance_id" = "dances"."id"
 LEFT JOIN "sets" ON "book_content_pages"."set_id" = "sets"."id"
 LEFT JOIN "set_permissions" ON "sets"."id" = "set_permissions"."id"
-WHERE @book_ids { One_of { "book_id" IN @book_ids } | All { TRUE } }
+WHERE "book_id" IN @book_ids
 ORDER BY "index";
 
 -- @get_content_versions_for
+WITH "version_rows" AS &version_rows
 SELECT
     "book_id",
     "content_index",
     -- version
     "version_id",
     "tune_id",
-    "versions"."disambiguation" AS "version_disambiguation",
-    "versions"."monolithic_bars" AS "version_monolithic_bars",
-    "versions"."monolithic_or_default_structure" AS "version_monolithic_or_default_structure",
-    "tunes"."name" AS "tune_name",
-    "tunes"."kind" AS "tune_kind",
+    "version_rows"."disambiguation",
+    "version_rows"."monolithic_bars",
+    "version_rows"."monolithic_or_default_structure",
+    "version_rows"."name",
+    "version_rows"."kind",
     -- version parameters
     "version_parameter_transposition_semitones",
     "version_parameter_first_bar",
@@ -342,40 +341,30 @@ SELECT
     "version_parameter_display_name",
     "version_parameter_display_composer"
 FROM "book_content_page_versions"
-JOIN "versions" ON "book_content_page_versions"."version_id" = "versions"."id"
-JOIN "tunes" ON "versions"."tune_id" = "tunes"."id"
-WHERE @book_ids { One_of { "book_id" IN @book_ids } | All { TRUE } }
+JOIN "version_rows" ON "version_rows"."id" = "book_content_page_versions"."version_id"
+WHERE "book_id" IN @book_ids
 ORDER BY "index";
 
 -- @version_ids_in_book | include: reuse
 SELECT DISTINCT "version_id"
 FROM "book_content_page_versions"
-WHERE @book_ids { One_of { "book_id" IN @book_ids } | All { TRUE } };
+WHERE "book_id" IN @book_ids;
 
 -- @tune_ids_in_book | include: reuse
 SELECT DISTINCT "tune_id"
 FROM "book_content_page_versions"
 JOIN "versions" ON "book_content_page_versions"."version_id" = "versions"."id"
-WHERE @book_ids { One_of { "book_id" IN @book_ids } | All { TRUE } };
+WHERE "book_id" IN @book_ids;
 
 -- @set_ids_in_book | include: reuse
 SELECT DISTINCT "set_id"
 FROM "book_content_pages"
-WHERE @book_ids { One_of { "book_id" IN @book_ids } | All { TRUE } };
+WHERE "book_id" IN @book_ids;
 
 -- @dance_ids_in_book | include: reuse
 SELECT DISTINCT "dance_id"
 FROM "book_content_pages"
-WHERE @book_ids { One_of { "book_id" IN @book_ids } | All { TRUE } };
-
--- @get_tune_composers_for
-WITH "tunes" AS &tune_ids_in_book,
-     "persons" AS &person_rows
-SELECT "tune_id", "persons".*
-FROM "tunes"
-JOIN "tune_composers" USING ("tune_id")
-JOIN "persons" ON "tune_composers"."composer_id" = "persons"."id"
-ORDER BY "tune_composers"."index";
+WHERE "book_id" IN @book_ids;
 
 -- @get_version_book_sources_for
 WITH
@@ -411,15 +400,6 @@ FROM "set_content_items"
 JOIN "sets" USING ("set_id")
 JOIN "versions" ON "set_content_items"."version_id" = "versions"."id"
 ORDER BY "set_content_items"."index";
-
--- @get_dance_devisers_for
-WITH "dances" AS &dance_ids_in_book,
-     "persons" AS &person_rows
-SELECT "dance_id", "persons".*
-FROM "dance_devisers"
-JOIN "persons" ON "dance_devisers"."deviser_id" = "persons"."id"
-JOIN "dances" USING ("dance_id")
-ORDER BY "dance_devisers"."index";
 
 -- @get_cover
 SELECT "cover"

@@ -3,13 +3,15 @@ open Dancelor_common
 
 let resource_type env id =
   let actor_id = Environment.actor_id env in
-  match%lwt Database.Entity.get_type ~actor_id id with
+  Database.with_ @@ fun db ->
+  match%lwt Database.Entity.get_type db ~actor_id id with
   | Some (#Resource_type.t as type_) -> lwt type_
   | _ -> Shared.reject_can_get ()
 
 let entity_type env id =
   let actor_id = Environment.actor_id env in
-  match%lwt Database.Entity.get_type ~actor_id id with
+  Database.with_ @@ fun db ->
+  match%lwt Database.Entity.get_type db ~actor_id id with
   | Some type_ -> lwt type_
   | _ -> Shared.reject_can_get ()
 
@@ -86,7 +88,8 @@ let resource_rows env (ids : Resource_id.t list) : Resource_row.t list Lwt.t =
   <$> entity_rows env ids
 
 let newest_resources env limit =
-  resource_rows env =<< Database.Entity.get_newest_resources ~actor_id: (Environment.actor_id env) ~limit
+  Database.with_ @@ fun db ->
+  resource_rows env =<< Database.Entity.get_newest_resources db ~actor_id: (Environment.actor_id env) ~limit
 
 (** Given two streams sorted according to the comparison function, produce one
     sorted stream of all the values. In case of equality, the left stream wins. *)

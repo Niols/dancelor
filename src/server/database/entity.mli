@@ -20,7 +20,7 @@ val touch : Connection.t -> 'tag Id.t -> unit Lwt.t
 val delete : Connection.t -> 'tag Id.t -> unit Lwt.t
 (** Deletes the given entry. *)
 
-val get_newest_resources : actor_id: User_id.t option -> limit: int -> Resource_id.t list Lwt.t
+val get_newest_resources : Connection.t -> actor_id: User_id.t option -> limit: int -> Resource_id.t list Lwt.t
 (** Return the [~limit] newest elements in the database that the user
     has access to. *)
 
@@ -32,4 +32,4 @@ val set_is_public : Connection.t -> 'tag Id.t -> bool -> unit Lwt.t
 
 val set_actor_roles : Connection.t -> 'tag Id.t -> (Principal_row.t * Permission.actor_role) list -> unit Lwt.t
 
-val get_type : actor_id: User_id.t option -> Untagged.t Id.t -> Entity_type.t option Lwt.t
+val get_type : Connection.t -> actor_id: User_id.t option -> Untagged.t Id.t -> Entity_type.t option Lwt.t

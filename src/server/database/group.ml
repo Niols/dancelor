@@ -4,36 +4,37 @@ open Sql_to_row
 open Sql_to_view
 open Sql_to_form
 open Form_to_sql
+open Utils
 
 module Group_sql = Group_sql.Sqlgg(Sqlgg_postgresql)
 
-let get_row_for ids : (Group_id.t -> Group_row.t option) Lwt.t =
-  Connection.with_ @@ fun db ->
-  Utils.fold_to_get_single (Group_sql.Fold.get_rows db ~ids) (fun k ~id -> group_sql_to_row ~id ~k: (k id))
+let get_row_for db ids : (Group_id.t -> Group_row.t option) Lwt.t =
+  iter_to_get_single
+    (Group_sql.get_rows db ~ids)
+    (fun k ~id -> group_sql_to_row ~id ~k: (k id))
 
-let get_row id =
-  (fun f -> f id) <$> get_row_for [id]
+let get_row db id =
+  (fun f -> f id) <$> get_row_for db [id]
 
 let get_members_for db group_ids =
-  Utils.fold_to_get_list (Group_sql.Fold.get_members_for db ~group_ids) (fun k ~group_id -> user_sql_to_row ~k: (k group_id))
+  iter_to_get_list
+    (Group_sql.get_members_for db ~group_ids)
+    (fun k ~group_id -> user_sql_to_row ~k: (k group_id))
 
-let get_view id : Group_view.t option Lwt.t =
-  Connection.with_ @@ fun db ->
-  let%lwt members = (fun f -> f id) <$> get_members_for db (`One_of [id]) in
+let get_view db id : Group_view.t option Lwt.t =
+  let%lwt members = (fun f -> f id) <$> get_members_for db [id] in
   Group_sql.Single.get_view db ~id (group_sql_to_view ~id ~members ~k: Fun.id)
 
-let get_form id : Group_form.t option Lwt.t =
-  Connection.with_ @@ fun db ->
-  let%lwt members = (fun f -> f id) <$> get_members_for db (`One_of [id]) in
+let get_form db id : Group_form.t option Lwt.t =
+  let%lwt members = (fun f -> f id) <$> get_members_for db [id] in
   Group_sql.Single.get_form db ~id (group_sql_to_form ~id ~members ~k: With_id.form)
 
-let search query : (Group_row.t * float) list Lwt.t =
+let search db query : (Group_row.t * float) list Lwt.t =
   let {Query.common = {terms; collection}; specific = ()} = query in
-  Connection.with_ @@ fun db ->
   Group_sql.List.search
     db
     ~terms
-    ~collection: (Utils.option_to_sql collection)
+    ~collection: (option_to_sql collection)
     (fun ~score -> group_sql_to_row ~k: (Pair.snoc score))
 
 let update_other_tables db ~group_id ~members =

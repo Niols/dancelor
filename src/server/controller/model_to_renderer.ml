@@ -8,11 +8,17 @@ open Dancelor_common
 
 module Log = (val Logs.src_log @@ Logs.Src.create "server.controller.model_to_renderer": Logs.LOG)
 
-let format_persons_list =
+let format_person_name_list =
+  List.map Person_name.name
+
+let format_person_names =
+  String.concat ", " ~last: " and " % format_person_name_list
+
+let format_person_row_list =
   List.map Person_row.name
 
-let format_persons =
-  String.concat ", " ~last: " and " % format_persons_list
+let format_person_rows =
+  String.concat ", " ~last: " and " % format_person_row_list
 
 let version_to_lilypond_content ~version_params version =
   let {Version_form.tune = {kind; _}; key; content; _} = version in
@@ -69,7 +75,7 @@ let version_to_renderer_tune ?(version_params = Version_parameters.none) version
   let slug = NesSlug.to_string @@ NesSlug.of_string name in
   let composer =
     Option.fold
-      ~none: (format_persons composers)
+      ~none: (format_person_names composers)
       ~some: NEString.to_string
       (Version_parameters.display_composer version_params)
   in
@@ -114,7 +120,7 @@ let version_to_renderer_tune ?(version_params = Version_parameters.none) version
 let part_to_renderer_part name =
   Renderer.{name = NEString.to_string name}
 
-let set_to_renderer_set ~actor_id (set : Set_form.t) set_params : (Renderer.set * Renderer.pdf_metadata) Lwt.t =
+let set_to_renderer_set db ~actor_id (set : Set_form.t) set_params : (Renderer.set * Renderer.pdf_metadata) Lwt.t =
   let name = NEString.to_string @@ Option.value (Set_parameters.display_name set_params) ~default: set.name in
   let%lwt renderer_set =
     let slug = NesSlug.(to_string % of_string) name in
@@ -122,9 +128,9 @@ let set_to_renderer_set ~actor_id (set : Set_form.t) set_params : (Renderer.set 
       lwt @@
         match Set_parameters.display_conceptor set_params, set.conceptors with
         | None, [] -> ""
-        | None, _ -> "Set by " ^ format_persons set.conceptors
+        | None, _ -> "Set by " ^ format_person_rows set.conceptors
         | Some conceptor, [] -> NEString.to_string conceptor
-        | Some conceptor, _ -> NEString.to_string conceptor ^ ", set by " ^ format_persons set.conceptors
+        | Some conceptor, _ -> NEString.to_string conceptor ^ ", set by " ^ format_person_rows set.conceptors
     in
     let kind =
       let none = Kind.Dance.to_pretty_string set.kind in
@@ -137,7 +143,7 @@ let set_to_renderer_set ~actor_id (set : Set_form.t) set_params : (Renderer.set 
     let%lwt contents =
       Lwt_list.map_s
         (fun (version, version_params) ->
-          let%lwt version = Option.get <$> Database.Version.get_form ~actor_id version.Version_row.id in
+          let%lwt version = Option.get <$> Database.Version.get_form db ~actor_id version.Version_row.id in
           let version_params = Version_parameters.compose every_version_params version_params in
           lwt @@ version_to_renderer_tune version ~version_params
         )
@@ -151,7 +157,7 @@ let set_to_renderer_set ~actor_id (set : Set_form.t) set_params : (Renderer.set 
       | None -> ["Medley"]
       | Some (n, bars, base) -> [Kind.Base.to_long_string ~capitalised: true base; spf "%dx%d" n bars]
     in
-      {Renderer.title = name; authors = format_persons_list set.conceptors; subjects}
+      {Renderer.title = name; authors = format_person_row_list set.conceptors; subjects}
   in
   lwt (renderer_set, pdf_metadata)
 
@@ -178,8 +184,9 @@ let versions_to_renderer_set versions_and_params set_params =
   in
     (renderer_set, pdf_metadata)
 
-let dance_to_renderer_set set_params =
+let dance_to_renderer_set db set_params =
   set_to_renderer_set
+    db
     {
       Set_form.name =
       NEString.of_string_exn "should not be seen";
@@ -190,21 +197,21 @@ let dance_to_renderer_set set_params =
     }
     set_params
 
-let page_to_renderer_page ~actor_id (page : Book_form.page) book_params : (Renderer.page * Renderer.pdf_metadata) Lwt.t =
+let page_to_renderer_page db ~actor_id (page : Book_form.page) book_params : (Renderer.page * Renderer.pdf_metadata) Lwt.t =
   let every_set_params = Book_parameters.every_set book_params in
   match page with
   | Part title ->
     lwt (Renderer.Part (part_to_renderer_part title), {Renderer.title = NEString.to_string title; authors = []; subjects = []})
   | Dance (dance, dance_page) ->
     (
-      let%lwt (dance : Dance_form.t) = Option.get <$> Database.Dance.get_form ~actor_id dance.id in
+      let%lwt (dance : Dance_form.t) = Option.get <$> Database.Dance.get_form db ~actor_id dance.id in
       let%lwt dance_params =
         let display_name = NEList.hd dance.names in
         let display_conceptor =
           NEString.of_string_exn @@
             match dance.devisers with
             | [] -> " "
-            | _ -> "Dance by " ^ format_persons dance.devisers
+            | _ -> "Dance by " ^ format_person_rows dance.devisers
         in
         let display_kind =
           NEString.of_string_exn @@
@@ -222,50 +229,50 @@ let page_to_renderer_page ~actor_id (page : Book_form.page) book_params : (Rende
       in
       match dance_page with
       | Dance_only ->
-        Pair.map_fst Renderer.set <$> dance_to_renderer_set ~actor_id dance_params
+        Pair.map_fst Renderer.set <$> dance_to_renderer_set db ~actor_id dance_params
       | Dance_versions versions_and_params ->
         let%lwt versions_and_params =
           Monadise_lwt.lift_1_1
             NEList.map
             (fun (version, params) ->
-              let%lwt version = Option.get <$> Database.Version.get_form ~actor_id version.Version_row.id in
+              let%lwt version = Option.get <$> Database.Version.get_form db ~actor_id version.Version_row.id in
               lwt (version, params)
             )
             versions_and_params
         in
         lwt @@ Pair.map_fst Renderer.set @@ versions_to_renderer_set versions_and_params dance_params
       | Dance_set (set, set_params) ->
-        let%lwt set = Option.get <$> Database.Set.get_form ~actor_id set.Set_row.id in
+        let%lwt set = Option.get <$> Database.Set.get_form db ~actor_id set.Set_row.id in
         let set_params = Set_parameters.compose set_params dance_params in
-        Pair.map_fst Renderer.set <$> set_to_renderer_set ~actor_id set set_params
+        Pair.map_fst Renderer.set <$> set_to_renderer_set db ~actor_id set set_params
     )
   | Versions versions_and_params ->
     let%lwt versions_and_params =
       Monadise_lwt.lift_1_1
         NEList.map
         (fun (version, params) ->
-          let%lwt version = Option.get <$> Database.Version.get_form ~actor_id version.Version_row.id in
+          let%lwt version = Option.get <$> Database.Version.get_form db ~actor_id version.Version_row.id in
           lwt (version, params)
         )
         versions_and_params
     in
     lwt @@ Pair.map_fst Renderer.set @@ versions_to_renderer_set versions_and_params every_set_params
   | Set (set, set_params) ->
-    let%lwt set = Option.get <$> Database.Set.get_form ~actor_id set.Set_row.id in
+    let%lwt set = Option.get <$> Database.Set.get_form db ~actor_id set.Set_row.id in
     let set_params = Set_parameters.compose set_params every_set_params in
-    Pair.map_fst Renderer.set <$> set_to_renderer_set ~actor_id set set_params
+    Pair.map_fst Renderer.set <$> set_to_renderer_set db ~actor_id set set_params
 
-let book_to_renderer_book ~actor_id (book : Book_form.t) book_params : (Renderer.book * Renderer.pdf_metadata) Lwt.t =
+let book_to_renderer_book db ~actor_id (book : Book_form.t) book_params : (Renderer.book * Renderer.pdf_metadata) Lwt.t =
   let name = NEString.to_string book.name in
   let%lwt renderer_book =
     let slug = NesSlug.(to_string % of_string) name in
-    let editor = format_persons book.authors in
-    let%lwt contents = Lwt_list.map_s (fun page -> fst <$> page_to_renderer_page ~actor_id page book_params) book.contents in
+    let editor = format_person_rows book.authors in
+    let%lwt contents = Lwt_list.map_s (fun page -> fst <$> page_to_renderer_page db ~actor_id page book_params) book.contents in
     let simple = Option.value ~default: false @@ Book_parameters.simple book_params in
     lwt {Renderer.slug; name; editor; contents; simple}
   in
   let pdf_metadata =
-    {Renderer.title = name; authors = format_persons_list book.authors; subjects = []}
+    {Renderer.title = name; authors = format_person_row_list book.authors; subjects = []}
   in
   lwt (renderer_book, pdf_metadata)
 

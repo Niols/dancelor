@@ -1,76 +1,82 @@
 open Nes
 open Dancelor_common
-open Sql_to_name
+open Names
+open Rows
 open Sql_to_row
 open Sql_to_view
 open Sql_to_form
 open Form_to_sql
+open Utils
 
 module Dance_sql = Dance_sql.Sqlgg(Sqlgg_postgresql)
 
-let book_source_names_for ~actor_id db dance_ids =
-  Utils.fold_to_get_list
-    (Dance_sql.Fold.book_source_names_for db ~actor_id ~dance_ids)
-    (fun k ~dance_id -> book_sql_to_name ~k: (k dance_id))
-
 let get_extra_names_for db dance_ids =
-  Utils.fold_to_get_list
-    (Dance_sql.Fold.get_extra_names_for db ~dance_ids)
+  iter_to_get_list
+    (Dance_sql.get_extra_names_for db ~dance_ids)
     (fun k ~dance_id ~extra_name -> k dance_id extra_name)
 
-let get_devisers_for db dance_ids =
-  Utils.fold_to_get_list
-    (Dance_sql.Fold.get_devisers_for db ~dance_ids)
-    (fun k ~dance_id -> person_sql_to_name ~k: (k dance_id))
+let tune_rows_for db ~actor_id: _ dance_ids =
+  let%lwt tune_ids, tunes_for =
+    with_collector @@ fun collect_tune_ids ->
+    iter_to_get_list
+      (Dance_sql.tune_rows_for db ~dance_ids)
+      (fun k ~dance_id ~id ->
+        collect_tune_ids id;
+        tune_sql_to_row
+          ~id
+          ~k: (k dance_id)
+      )
+  in
+  let%lwt composers_for = Tune.composer_names_for db tune_ids in
+  lwt @@ fun dance_id ->
+  List.map (fun tune -> tune ~composers_for) (tunes_for dance_id)
 
-let get_tunes_for db dance_ids =
-  let%lwt composers_for = Utils.fold_to_get_list (Dance_sql.Fold.get_composers_for_tunes_for db ~dance_ids) (fun k ~tune_id -> person_sql_to_name ~k: (k tune_id)) in
-  Utils.fold_to_get_list (Dance_sql.Fold.get_tunes_for db ~dance_ids) (fun k ~dance_id ~id -> tune_sql_to_row ~id ~composers: (composers_for id) ~k: (k dance_id))
+let get_row_for db ~actor_id ids : (Dance_id.t -> Dance_row.t option) Lwt.t =
+  let%lwt row_for =
+    iter_to_get_single
+      (Dance_sql.get_rows db ~ids)
+      (fun k ~id ->
+        dance_sql_to_row
+          ~id
+          ~k: (k id)
+      )
+  in
+  let%lwt devisers_for = deviser_names_for_dances db ids in
+  let%lwt book_sources_for = book_source_names_for_dances db ~actor_id ids in
+  lwt @@ fun id -> Option.map (fun row -> row ~devisers_for ~book_sources_for) (row_for id)
 
-let get_row_for ~actor_id ids : (Dance_id.t -> Dance_row.t option) Lwt.t =
-  Connection.with_ @@ fun db ->
-  let%lwt book_sources_for = book_source_names_for db ~actor_id (`One_of ids) in
-  let%lwt devisers_for = get_devisers_for db (`One_of ids) in
-  Utils.fold_to_get_single (Dance_sql.Fold.get_rows db ~ids: (`One_of ids)) (fun k ~id ->
-    dance_sql_to_row
-      ~id
-      ~book_sources: (book_sources_for id)
-      ~devisers: (devisers_for id)
-      ~k: (k id)
-  )
-
-let get_view ~actor_id id : Dance_view.t option Lwt.t =
-  Connection.with_ @@ fun db ->
-  let%lwt book_sources = (fun f -> f id) <$> book_source_names_for ~actor_id db (`One_of [id]) in
-  let%lwt extra_names = (fun f -> f id) <$> get_extra_names_for db (`One_of [id]) in
-  let%lwt devisers = (fun f -> f id) <$> get_devisers_for db (`One_of [id]) in
-  let%lwt tunes = (fun f -> f id) <$> get_tunes_for db (`One_of [id]) in
+let get_view db ~actor_id id : Dance_view.t option Lwt.t =
+  let%lwt book_sources = (fun f -> f id) <$> book_source_names_for_dances ~actor_id db [id] in
+  let%lwt extra_names = (fun f -> f id) <$> get_extra_names_for db [id] in
+  let%lwt devisers = (fun f -> f id) <$> deviser_names_for_dances db [id] in
+  let%lwt tunes = (fun f -> f id) <$> tune_rows_for db ~actor_id [id] in
   Dance_sql.Single.get_view db ~id (dance_sql_to_view ~extra_names ~devisers ~tunes ~book_sources ~k: Fun.id)
 
-let get_form ~actor_id: _ id : Dance_form.t option Lwt.t =
-  Connection.with_ @@ fun db ->
-  let%lwt extra_names = (fun f -> f id) <$> get_extra_names_for db (`One_of [id]) in
-  let%lwt devisers = (fun f -> f id) <$> get_devisers_for db (`One_of [id]) in
-  let%lwt tunes = (fun f -> f id) <$> get_tunes_for db (`One_of [id]) in
+let get_form db ~actor_id id : Dance_form.t option Lwt.t =
+  let%lwt extra_names = (fun f -> f id) <$> get_extra_names_for db [id] in
+  let%lwt devisers = (fun f -> f id) <$> deviser_rows_for_dances db [id] in
+  let%lwt tunes = (fun f -> f id) <$> tune_rows_for db ~actor_id [id] in
   Dance_sql.Single.get_form db ~id (dance_sql_to_form ~extra_names ~devisers ~tunes ~k: With_id.form)
 
-let search ~actor_id query : (Dance_row.t * float) list Lwt.t =
+let search db ~actor_id query : (Dance_row.t * float) list Lwt.t =
   let {Query.common = {terms; collection}; specific = {Dance_query.deviser}} = query in
-  Connection.with_ @@ fun db ->
-  let%lwt book_sources_for = book_source_names_for ~actor_id db `All in
-  let%lwt devisers_for = get_devisers_for db `All in
-  Dance_sql.List.search
-    db
-    ~terms
-    ~deviser: (Utils.option_to_sql deviser)
-    ~collection: (Utils.option_to_sql collection)
-    (fun ~score ~id ->
-      dance_sql_to_row
-        ~id
-        ~book_sources: (book_sources_for id)
-        ~devisers: (devisers_for id)
-        ~k: (Pair.snoc score)
-    )
+  let%lwt (ids, rows) =
+    with_collector @@ fun collect_ids ->
+    Dance_sql.List.search
+      db
+      ~terms
+      ~deviser: (option_to_sql deviser)
+      ~collection: (option_to_sql collection)
+      (fun ~score ~id ->
+        collect_ids id;
+        dance_sql_to_row
+          ~id
+          ~k: (Pair.snoc score)
+      )
+  in
+  let%lwt devisers_for = deviser_names_for_dances db ids in
+  let%lwt book_sources_for = book_source_names_for_dances ~actor_id db ids in
+  lwt @@ List.map (Pair.map_fst @@ fun row -> row ~devisers_for ~book_sources_for) rows
 
 let update_other_tables db ~dance_id ~extra_names ~devisers ~tunes =
   ignore <$> Dance_sql.delete_all_extra_names db ~dance_id;%lwt

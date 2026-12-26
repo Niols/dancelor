@@ -4,17 +4,16 @@ open Sql_to_row
 open Sql_to_view
 open Sql_to_form
 open Form_to_sql
+open Utils
 
 module Collection_sql = Collection_sql.Sqlgg(Sqlgg_postgresql)
 
-let get_row_for ~actor_id ids : (Collection_id.t -> Collection_row.t option) Lwt.t =
-  Connection.with_ @@ fun db ->
-  Utils.fold_to_get_single
-    (Collection_sql.Fold.get_rows db ~ids ~actor_id)
+let get_row_for db ~actor_id ids : (Collection_id.t -> Collection_row.t option) Lwt.t =
+  iter_to_get_single
+    (Collection_sql.get_rows db ~ids ~actor_id)
     (fun k ~id -> collection_sql_to_row ~id ~k: (k id))
 
-let get_view ~actor_id id : Collection_view.t option Lwt.t =
-  Connection.with_ @@ fun db ->
+let get_view db ~actor_id id : Collection_view.t option Lwt.t =
   Collection_sql.Single.get_view
     db
     ~id
@@ -49,15 +48,15 @@ let item_rows_for db ~actor_id id =
       | `Collection id -> tuck id subcollection_ids
     )
     ();%lwt
-  let%lwt user_row_for = User.get_row_for !user_ids in
-  let%lwt group_row_for = Group.get_row_for !group_ids in
-  let%lwt person_row_for = Person.get_row_for ~actor_id !person_ids in
-  let%lwt dance_row_for = Dance.get_row_for ~actor_id !dance_ids in
-  let%lwt tune_row_for = Tune.get_row_for ~actor_id !tune_ids in
-  let%lwt version_row_for = Version.get_row_for ~actor_id !version_ids in
-  let%lwt set_row_for = Set.get_row_for ~actor_id !set_ids in
-  let%lwt book_row_for = Book.get_row_for ~actor_id !book_ids in
-  let%lwt subcollection_row_for = get_row_for ~actor_id !subcollection_ids in
+  let%lwt user_row_for = User.get_row_for db !user_ids in
+  let%lwt group_row_for = Group.get_row_for db !group_ids in
+  let%lwt person_row_for = Person.get_row_for db ~actor_id !person_ids in
+  let%lwt dance_row_for = Dance.get_row_for db ~actor_id !dance_ids in
+  let%lwt tune_row_for = Tune.get_row_for db ~actor_id !tune_ids in
+  let%lwt version_row_for = Version.get_row_for db ~actor_id !version_ids in
+  let%lwt set_row_for = Set.get_row_for db ~actor_id !set_ids in
+  let%lwt book_row_for = Book.get_row_for db ~actor_id !book_ids in
+  let%lwt subcollection_row_for = get_row_for db ~actor_id !subcollection_ids in
   lwt @@
     List.flatten [
       List.map (Principal_row.user % Option.get % user_row_for) !user_ids;
@@ -71,8 +70,7 @@ let item_rows_for db ~actor_id id =
       List.map (Resource_row.collection % Option.get % subcollection_row_for) !subcollection_ids;
     ]
 
-let get_form ~actor_id id : Collection_form.t option Lwt.t =
-  Connection.with_ @@ fun db ->
+let get_form db ~actor_id id : Collection_form.t option Lwt.t =
   let%lwt items = item_rows_for db ~actor_id id in
   Collection_sql.Single.get_form db ~id ~actor_id (
     collection_sql_to_form
@@ -80,15 +78,14 @@ let get_form ~actor_id id : Collection_form.t option Lwt.t =
       ~k: With_id.form
   )
 
-let search ~actor_id query : (Collection_row.t * float) list Lwt.t =
+let search db ~actor_id query : (Collection_row.t * float) list Lwt.t =
   let {Query.common = {terms; collection}; specific = {Collection_query.contains}} = query in
-  Connection.with_ @@ fun db ->
   Collection_sql.List.search
     db
     ~actor_id
     ~terms
-    ~collection: (Utils.option_to_sql collection)
-    ~contains: (Utils.option_to_sql contains)
+    ~collection: (option_to_sql collection)
+    ~contains: (option_to_sql contains)
     (fun ~score -> collection_sql_to_row ~k: (Pair.snoc score))
 
 let update_other_tables db ~collection_id ~items =

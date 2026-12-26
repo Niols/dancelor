@@ -177,4 +177,4 @@ SELECT
     "groups".*
 FROM "groups"
 JOIN "group_members" ON "group_members"."group_id" = "groups"."id"
-WHERE @user_ids { One_of { "member_id" IN @user_ids } | All { TRUE } };
+WHERE "member_id" IN @user_ids;

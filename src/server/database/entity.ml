@@ -56,9 +56,8 @@ let delete db id =
   ignore <$> Entity_sql.delete_all_actors db ~entity_id: id;%lwt
   ignore <$> Entity_sql.delete db ~id
 
-let get_newest_resources ~actor_id ~limit =
+let get_newest_resources db ~actor_id ~limit =
   assert (limit <= 1000);
-  Connection.with_ @@ fun db ->
   let%lwt newest =
     Entity_sql.List.get_newest_resources db ~actor_id ~limit: (Int64.of_int limit) (fun ~id ~type_ ->
       let type_ = match type_ with #Resource_type.t as t -> t | _ -> assert false in
@@ -100,6 +99,5 @@ let set_actor_roles db id actor_roles =
     )
     actor_roles
 
-let get_type ~actor_id id =
-  Connection.with_ @@ fun db ->
+let get_type db ~actor_id id =
   Entity_sql.Single.get_type db ~actor_id ~id (fun ~type_ -> type_)

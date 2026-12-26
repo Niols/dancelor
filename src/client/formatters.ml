@@ -69,6 +69,8 @@ module Person = struct
     else
       txt person.name
 
+  let name_row ?link ?in_search row = name ?link ?in_search (Person_row.to_name row)
+
   let names ?(short = false) ?links (persons : Person_name.t list) =
     let persons = List.map (name ?link: links) persons in
     if short then
@@ -227,7 +229,7 @@ module Set = struct
     name_row ?link: links ?in_search set :: disambiguation_and_sources ?links None set.sources
 
   let tunes ?links (set : Set_row.t) =
-    set.tunes
+    set.versions
     |> List.map (Version.name ?link: links)
     |> List.interspersei (fun _ -> txt " - ")
     |> List.cons (txt "Tunes: ")

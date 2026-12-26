@@ -92,18 +92,21 @@ let version_sql_to_view
     ~remark
     ~monolithic_bars
     ~monolithic_or_default_structure
-    ~book_sources
-    ~arrangers
     ~tune_name
     ~tune_kind
     ~tune_extra_names
     ~tune_dances
-    ~tune_composers
-    ~tune_versions
     ~tune_remark
     ~tune_scddb_id
     ~tune_date
-    ~(k : Version_view.t -> 'w)
+    ~(k :
+      (composers_for: (Tune_id.t -> Person_name_with_details.t list) ->
+      other_versions_for: (Version_id.t -> Tune_view.version_row_without_tune list) ->
+      book_sources_for: (Version_id.t -> Source_names.book_name_with_details list) ->
+      arrangers_for: (Version_id.t -> Person_name.t list) ->
+      Version_view.t) ->
+      'w
+    )
     : 'w
   =
   let content : Version_view.content =
@@ -121,7 +124,8 @@ let version_sql_to_view
       }
     | _ -> assert false
   in
-  k {
+  k @@ fun ~composers_for ~other_versions_for ~book_sources_for ~arrangers_for ->
+  {
     id;
     tune =
     tune_sql_to_view
@@ -129,18 +133,20 @@ let version_sql_to_view
       ~name: tune_name
       ~extra_names: tune_extra_names
       ~kind: tune_kind
-      ~composers: tune_composers
+      ~composers: (composers_for tune_id)
       ~dances: tune_dances
       ~remark: tune_remark
       ~scddb_id: tune_scddb_id
       ~date: tune_date
-      ~versions: tune_versions
+      ~versions: (other_versions_for id)
       ~k: Fun.id;
     key = Music.Key.of_string key;
-    sources = {books = book_sources};
+    sources = {
+      books = book_sources_for id;
+    };
     remark;
     disambiguation;
-    arrangers;
+    arrangers = arrangers_for id;
     content;
   }
 

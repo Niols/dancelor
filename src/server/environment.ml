@@ -25,7 +25,9 @@ let refresh_session session =
   let%lwt actor =
     match session.actor with
     | Anonymous -> lwt Anonymous
-    | Signed_in actor -> signed_in % Option.get <$> Database.User.get_actor actor.id
+    | Signed_in actor ->
+      Database.with_ @@ fun db ->
+      signed_in % Option.get <$> Database.User.get_actor db actor.id
   in
   let expires = Time.make_in_the_future (Time.duration_of_seconds' session_max_age) in
   lwt {actor; expires}
@@ -102,27 +104,28 @@ let process_remember_me_cookie env remember_me_cookie =
       register_response_cookie env (delete_cookie ~path: "/" "rememberMe");
       lwt_unit
     | Some id ->
-      match%lwt Database.User.get_actor id with
+      Database.with_ @@ fun db ->
+      match%lwt Database.User.get_actor db id with
       | None ->
         Log.info (fun m -> m "Rejecting because of wrong username.");
         register_response_cookie env (delete_cookie ~path: "/" "rememberMe");
         lwt_unit
       | Some actor ->
-        match%lwt Database.User.find_remember_me_token actor.id key with
+        match%lwt Database.User.find_remember_me_token db actor.id key with
         | None ->
           Log.info (fun m -> m "Rejecting because user does not have the “remember me” key %S." (Remember_me_key.show key));
           register_response_cookie env (delete_cookie ~path: "/" "rememberMe");
           lwt_unit
         | Some (_, token_max_date) when Time.in_the_past token_max_date ->
           Log.info (fun m -> m "Rejecting because token is too old.");
-          Database.User.remove_one_remember_me_token actor.id key;%lwt
+          Database.User.remove_one_remember_me_token db actor.id key;%lwt
           register_response_cookie env (delete_cookie ~path: "/" "rememberMe");
           lwt_unit
         | Some (hashed_token, _) when not @@ Hashed_secret.is ~clear: (Remember_me_token_clear.project token) (Remember_me_token_hash.project hashed_token) ->
           Log.info (fun m -> m "Rejecting because tokens do not match.");
           (* someone got their hand on a "remember me" key - invalidate all known tokens *)
           (* NOTE: Similar to password reset tokens, we should be able to compare directly but need to project. *)
-          Database.User.remove_all_remember_me_tokens actor.id;%lwt
+          Database.User.remove_all_remember_me_tokens db actor.id;%lwt
           register_response_cookie env (delete_cookie ~path: "/" "rememberMe");
           lwt_unit
         | Some _ ->
@@ -213,7 +216,8 @@ let sign_in env (actor : Actor.t) ~remember_me =
          will be sent as cookie, to be sure not to lie to our clients *)
       let max_date = Time.make_in_the_future (Time.duration_of_seconds' @@ 60 + remember_me_token_max_age) in
       (* let remember_me_token = Some (hashed_token, max_date) in *)
-      Database.User.add_remember_me_token actor.id key hashed_token max_date
+      Database.with_ @@ fun db ->
+      Database.User.add_remember_me_token db actor.id key hashed_token max_date
     );%lwt
     register_response_cookie
       env
@@ -233,7 +237,8 @@ let sign_out env (actor : Actor.t) =
   let session = {!(env.session) with actor = Anonymous} in
   Hashtbl.replace sessions env.session_id session;
   env.session := session;
-  Database.User.remove_all_remember_me_tokens actor.id;%lwt
+  Database.with_ @@ fun db ->
+  Database.User.remove_all_remember_me_tokens db actor.id;%lwt
   register_response_cookie env (delete_cookie ~path: "/" "rememberMe");
   lwt_unit
 

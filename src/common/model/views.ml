@@ -12,6 +12,10 @@ let get_allowed = function
   | Allowed x -> x
   | Forbidden -> failwith "get_allowed"
 
+let map_allowed f = function
+  | Allowed x -> Allowed (f x)
+  | Forbidden -> Forbidden
+
 module Person_view = struct
   type t = {
     id: Person_id.t;

@@ -77,7 +77,7 @@ INSERT INTO "recommended_tunes" (
 WITH "dances" AS &dance_rows
 SELECT *
 FROM "dances"
-WHERE @ids { One_of { "id" IN @ids } | All { TRUE } };
+WHERE "id" IN @ids;
 
 -- @get_view
 SELECT
@@ -124,41 +124,51 @@ SELECT
     "dance_id",
     "extra_name"
 FROM "dance_extra_names"
-WHERE @dance_ids { One_of { "dance_id" IN @dance_ids } | All { TRUE } }
+WHERE "dance_id" IN @dance_ids
 ORDER BY "extra_name";
 
--- @get_devisers_for
-WITH "persons" AS &person_rows
+-- @deviser_names_for_dances
+WITH "person_names" AS &person_names
 SELECT
     "dance_id",
-    "persons".*
+    "person_names".*
 FROM "dance_devisers"
-JOIN "persons" ON "dance_devisers"."deviser_id" = "persons"."id"
-WHERE @dance_ids { One_of { "dance_id" IN @dance_ids } | All { TRUE } }
+JOIN "person_names" ON "dance_devisers"."deviser_id" = "person_names"."id"
+WHERE  "dance_id" IN @dance_ids
 ORDER BY "index";
 
--- @get_tunes_for
+-- @deviser_rows_for_dances
+WITH "person_rows" AS &person_rows
 SELECT
     "dance_id",
-    "id",
-    "name",
-    "kind"
-FROM "recommended_tunes"
-JOIN "tunes" ON "recommended_tunes"."tune_id" = "tunes"."id"
-WHERE @dance_ids { One_of { "recommended_tunes"."dance_id" IN @dance_ids } | All { TRUE } };
+    "person_rows".*
+FROM "dance_devisers"
+JOIN "person_rows" ON "dance_devisers"."deviser_id" = "person_rows"."id"
+WHERE  "dance_id" IN @dance_ids
+ORDER BY "index";
+
+-- @tune_rows_for
+WITH
+    "dance_tune_ids" AS &dance_tune_ids,
+    "tune_rows" AS &tune_rows
+SELECT
+    "dance_id",
+    "tune_rows".*
+FROM "dance_tune_ids"
+JOIN "tune_rows" ON "tune_rows"."id" = "dance_tune_ids"."tune_id";
 
 -- @get_composers_for_tunes_for
-WITH "tunes" AS &tune_ids_for_dances
+WITH "dance_tune_ids" AS &dance_tune_ids
 SELECT
     "tune_id",
     "persons"."id",
     "persons"."name"
 FROM "tune_composers"
 JOIN "persons" ON "tune_composers"."composer_id" = "persons"."id"
-JOIN "tunes" USING ("tune_id")
+JOIN "dance_tune_ids" USING ("tune_id")
 ORDER BY "index";
 
--- @book_source_names_for
+-- @book_source_names_for_dances
 WITH
     "dance_book_sources" AS &dance_book_sources,
     "books" AS &book_names
@@ -167,4 +177,4 @@ SELECT
     "books".*
 FROM "dance_book_sources"
 JOIN "books" ON "dance_book_sources"."book_id" = "books"."id"
-WHERE @dance_ids { One_of { "dance_id" IN @dance_ids } | All { TRUE } };
+WHERE "dance_id" IN @dance_ids;

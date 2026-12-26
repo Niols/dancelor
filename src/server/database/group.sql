@@ -58,7 +58,7 @@ WITH "users" AS &user_rows
 SELECT "group_id", "users".*
 FROM "users"
 JOIN "group_members" ON "group_members"."member_id" = "users"."id"
-WHERE @group_ids { One_of { "group_members"."group_id" IN @group_ids } | All { TRUE } };
+WHERE "group_members"."group_id" IN @group_ids;
 
 -- @get_members
 SELECT

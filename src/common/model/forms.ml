@@ -48,7 +48,7 @@ module Dance_form = struct
     id;
     name = NEString.to_string (NEList.hd names);
     kind;
-    devisers;
+    devisers = List.map Person_row.to_name devisers;
     disambiguation = Option.map NEString.to_string disambiguation;
     sources = {books = []};
   }
@@ -79,7 +79,7 @@ module Tune_form = struct
     id;
     name = NEString.to_string (NEList.hd names);
     kind;
-    composers = List.map (fun {composer; _} -> composer) composers;
+    composers = List.map (fun {composer; _} -> Person_row.to_name composer) composers;
   }
 end
 
@@ -107,7 +107,7 @@ module Version_form = struct
     tune;
     sources = {books = []};
     disambiguation = Option.map NEString.to_string disambiguation;
-    arrangers;
+    arrangers = List.map Person_row.to_name arrangers;
     content = content_to_row_content content;
   }
 end
@@ -126,15 +126,15 @@ module Set_form = struct
     {id; name = NEString.to_string name}
 
   let to_row id {name; kind; conceptors; contents; _} : Set_row.t =
-    let tunes = List.map (Version_row.to_name % fst) contents in
+    let versions = List.map (Version_row.to_name % fst) contents in
     (* FIXME: grab proper permissions from somewhere, maybe pass to [to_row] *)
     let permission = {Permission.entity_is_public = false; actor_role = None; actor_is_omniscient_administrator = false} in
     {
       id;
       name = NEString.to_string name;
       kind;
-      conceptors;
-      tunes;
+      conceptors = List.map Person_row.to_name conceptors;
+      versions;
       permission;
       sources = {books = []};
     }

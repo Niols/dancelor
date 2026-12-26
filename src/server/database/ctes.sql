@@ -114,6 +114,26 @@ SELECT
     "kind"
 FROM "tunes";
 
+-- @tune_composer_names | include: reuse
+WITH "person_names" AS &person_names
+SELECT
+    "tune_id",
+    "index",
+    "details",
+    "person_names".*
+FROM "tune_composers"
+JOIN "person_names" ON "person_names"."id" = "tune_composers"."composer_id";
+
+-- @tune_composer_rows | include: reuse
+WITH "person_rows" AS &person_rows
+SELECT
+    "tune_id",
+    "index",
+    "details",
+    "person_rows".*
+FROM "tune_composers"
+JOIN "person_rows" ON "person_rows"."id" = "tune_composers"."composer_id";
+
 -- @version_rows_without_tunes | include: reuse
 SELECT
     "id",
@@ -124,13 +144,15 @@ SELECT
 FROM "versions";
 
 -- @version_rows | include: reuse
-WITH "version_rows_without_tunes" AS &version_rows_without_tunes
+WITH
+    "version_rows_without_tunes" AS &version_rows_without_tunes,
+    "tune_rows" AS &tune_rows
 SELECT
     "version_rows_without_tunes".*,
-    "tunes"."name" AS "tune_name",
-    "tunes"."kind" AS "tune_kind"
+    "tune_rows"."name",
+    "tune_rows"."kind"
 FROM "version_rows_without_tunes"
-JOIN "tunes" ON "version_rows_without_tunes"."tune_id" = "tunes"."id";
+JOIN "tune_rows" ON "version_rows_without_tunes"."tune_id" = "tune_rows"."id";
 
 -- @set_ids | include: reuse
 WITH "entities" AS &viewable_entities
@@ -218,10 +240,12 @@ SELECT
     "name"
 FROM "groups";
 
--- @tune_ids_for_dances | include: reuse
-SELECT DISTINCT "tune_id"
+-- @dance_tune_ids | include: reuse
+SELECT
+    "dance_id",
+    "tune_id"
 FROM "recommended_tunes"
-WHERE @dance_ids { One_of { "dance_id" IN @dance_ids } | All { TRUE } };
+WHERE "dance_id" IN @dance_ids;
 
 -- @version_names | include: reuse
 SELECT

@@ -27,6 +27,12 @@ let dance_sql_to_form ~id ~name ~extra_names ~kind ~devisers ~tunes ~scddb_id ~d
     };
   }
 
+let person_sql_to_tune_form_composer ~id ~name ~details ~(k : Tune_form.composer -> 'w) : 'w =
+  k {
+    composer = {id; name};
+    details = Option.map NEString.of_string_exn details;
+  }
+
 let tune_sql_to_form ~id ~name ~extra_names ~kind ~composers ~dances ~remark ~scddb_id ~date ~(k : (Tune_id.t, Tune_form.t) With_id.t -> 'w) : 'w =
   k {
     id;
@@ -53,11 +59,14 @@ let version_sql_to_form
     ~destructured_parts
     ~destructured_transitions
     ~destructured_as_2_4
-    ~arrangers
-    ~tune_name
-    ~tune_kind
-    ~tune_composers
-    ~(k : (Version_id.t, Version_form.t) With_id.t -> 'w)
+    ~name
+    ~kind
+    ~(k :
+      (composers_for: (Tune_id.t -> Person_name.t list) ->
+      arrangers_for: (Version_id.t -> Person_row.t list) ->
+      (Version_id.t, Version_form.t) With_id.t) ->
+      'w
+    )
     : 'w
   =
   let content : Version_content.t =
@@ -79,23 +88,25 @@ let version_sql_to_form
       }
     | _ -> assert false
   in
-  k {
-    id;
-    form = {
-      tune =
-      tune_sql_to_row
-        ~id: tune_id
-        ~name: tune_name
-        ~kind: tune_kind
-        ~composers: tune_composers
-        ~k: Fun.id;
-      key = Music.Key.of_string key;
-      remark = Option.map NEString.of_string_exn remark;
-      disambiguation = Option.map NEString.of_string_exn disambiguation;
-      arrangers;
-      content;
-    };
-  }
+  tune_sql_to_row
+    ~id: tune_id
+    ~name
+    ~kind
+    ~k: (fun tune_row ->
+      k (fun ~composers_for ~arrangers_for ->
+        {
+          id;
+          form = {
+            tune = tune_row ~composers_for;
+            key = Music.Key.of_string key;
+            remark = Option.map NEString.of_string_exn remark;
+            disambiguation = Option.map NEString.of_string_exn disambiguation;
+            arrangers = arrangers_for id;
+            content;
+          };
+        }
+      )
+    )
 
 let set_sql_to_form
     ~id
