@@ -3,14 +3,14 @@ open Dancelor_common
 
 let resource_type env id =
   let actor_id = Environment.actor_id env in
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   match%lwt Database.Entity.get_type db ~actor_id id with
   | Some (#Resource_type.t as type_) -> lwt type_
   | _ -> Shared.reject_can_get ()
 
 let entity_type env id =
   let actor_id = Environment.actor_id env in
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   match%lwt Database.Entity.get_type db ~actor_id id with
   | Some type_ -> lwt type_
   | _ -> Shared.reject_can_get ()
@@ -88,7 +88,7 @@ let resource_rows env (ids : Resource_id.t list) : Resource_row.t list Lwt.t =
   <$> entity_rows env ids
 
 let newest_resources env limit =
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   resource_rows env =<< Database.Entity.get_newest_resources db ~actor_id: (Environment.actor_id env) ~limit
 
 (** Given two streams sorted according to the comparison function, produce one
@@ -206,7 +206,9 @@ module Generic_entity_search = struct
     ~search_functions
     ~restrict_result_type
   = fun env query ->
-    let%lwt results = Lwt_list.map_p (fun search' -> search' env query) search_functions in
+    let%lwt results : _ Search_result.t list =
+      Lwt_list.map_p (fun search' -> search' env query) search_functions
+    in
     let total = List.fold_left (fun total result -> total + result.Search_result.total) 0 results in
     let items =
       (* NOTE: Mind the order of [s1] and [s2]: we sort scores descending *)
@@ -325,13 +327,13 @@ let assert_can_edit_permissions env db id f =
       f ~entity_is_public: permission.entity_is_public
 
 let get_permissions env id =
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   assert_can_edit_permissions env db id @@ fun ~entity_is_public ->
   let%lwt actor_roles = Database.Entity.get_actor_roles db id in
   lwt {Permissions_form.entity_is_public; actor_roles}
 
 let set_permissions env id {Permissions_form.entity_is_public; actor_roles} =
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   assert_can_edit_permissions env db id @@ fun ~entity_is_public: entity_was_public ->
   (
     if entity_is_public <> entity_was_public then

@@ -8,7 +8,7 @@ module Log = (val Logs.src_log @@ Logs.Src.create "server.controller.group": Log
    long time. *)
 
 let get_row_for _env ids =
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   Database.Group.get_row_for db ids
 
 let get_row env id =
@@ -21,7 +21,7 @@ let get_rows env ids =
   lwt @@ List.filter_map row_for ids
 
 let get_view _env id =
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   match%lwt Database.Group.get_view db id with
   | None -> Shared.reject_can_get ()
   | Some view -> lwt view
@@ -29,18 +29,18 @@ let get_view _env id =
 let get_form env id =
   let%lwt _ = get_view env id in
   Shared.assert_can_edit_group env id @@ fun () ->
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   Option.get <$> Database.Group.get_form db id
 
 let create env (group : Group_form.t) =
   Shared.assert_can_administrate env @@ fun _admin ->
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   Database.Group.create db group
 
 let update env id (group : Group_form.t) =
   let%lwt _ = get_view env id in
   Shared.assert_can_edit_group env id @@ fun () ->
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   Database.Group.update db id group
 
 let cache : (Environment.cache_key * Group_query.t, (Group_row.t * float) Search_result.t Lwt.t) Cache.t =
@@ -48,7 +48,7 @@ let cache : (Environment.cache_key * Group_query.t, (Group_row.t * float) Search
 
 let search' env query =
   Cache.use ~cache ~key: (Environment.cache_key env, query) @@ fun () ->
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   let%lwt items = Database.Group.search db query in
   lwt {Search_result.total = List.length items; items}
 

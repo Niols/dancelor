@@ -4,6 +4,7 @@ open Dancelor_common
 module Log = (val Logs.src_log @@ Logs.Src.create "server.controller.version": Logs.LOG)
 
 include Shared.Make(struct
+  let module_name = "Version"
   type tag = Version_tag.t
   type id = Version_id.t
   type row = Version_row.t
@@ -76,7 +77,7 @@ let can_get_and_copyright_ok db env (version : Version_view.t) =
 
 let get_view_for_tune env id =
   let actor_id = Environment.actor_id env in
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   let views = Database.Version.get_views_for_tune db ~actor_id id in
   let stream = (Lwt_stream.filter_s (can_get_and_copyright_ok db env) % Lwt_stream.of_list) <$> views in
   let stream = Lwt_stream.flip_lwt stream in
@@ -89,7 +90,7 @@ let content env id =
   Log.debug (fun m -> m "content %a" Id.pp' id);
   let actor_id = Environment.actor_id env in
   get_view env id >>= fun version ->
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   (* FIXME: db above *)
   with_copyright_check db env version @@ fun () ->
   let%lwt content = Option.get <$> Database.Version.get_content db ~actor_id version.id in
@@ -99,7 +100,7 @@ let build_pdf env id version_params rendering_params =
   Log.debug (fun m -> m "build_pdf %a" Id.pp' id);
   let actor_id = Environment.actor_id env in
   get_view env id >>= fun version ->
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   (* FIXME: db above *)
   with_copyright_check db env version @@ fun () ->
   (* never show the headers for a simple version *)
@@ -143,7 +144,7 @@ let build_snippets env id version_params _rendering_params =
   Log.debug (fun m -> m "build_snippets %a" Id.pp' id);
   let actor_id = Environment.actor_id env in
   get_view env id >>= fun version ->
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   (* FIXME: db above *)
   with_copyright_check db env version @@ fun () ->
   let%lwt version_form = Option.get <$> Database.Version.get_form db ~actor_id version.id in

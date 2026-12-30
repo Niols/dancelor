@@ -1226,7 +1226,7 @@ let log_remaining_migrations ~first_migration_name ~number_of_other_migrations =
   Log.debug (fun m -> m "Applying %d remaining migrations" (1 + number_of_other_migrations))
 
 let apply_migrations ?(on_remaining_migrations = log_remaining_migrations) () =
-  Connection.with_ ~transaction: false @@ fun db ->
+  Connection.with_ ~label: __FUNCTION__ ~transaction: false @@ fun db ->
   let rec skip_already_applied_migrations = function
     | [] -> lwt_nil
     | migration :: migrations ->

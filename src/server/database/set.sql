@@ -193,7 +193,7 @@ SELECT
     "version_parameter_display_composer"
 FROM "set_content_items"
 JOIN "version_rows" ON "version_rows"."id" = "set_content_items"."version_id"
-WHERE  "set_id" IN @set_ids
+WHERE "set_id" IN @set_ids
 ORDER BY "index";
 
 -- @version_ids_in_set | include: reuse
@@ -205,7 +205,7 @@ WHERE "set_id" IN @set_ids;
 SELECT DISTINCT "tune_id"
 FROM "set_content_items"
 JOIN "versions" ON "set_content_items"."version_id" = "versions"."id"
-WHERE  "set_id" IN @set_ids;
+WHERE "set_id" IN @set_ids;
 
 -- @get_version_book_sources_for
 WITH
@@ -214,7 +214,7 @@ WITH
     "books" AS &book_names
 SELECT "version_id", "books".*
 FROM "versions"
-JOIN  "version_book_sources" USING ("version_id")
+JOIN "version_book_sources" USING ("version_id")
 JOIN "books" ON "version_book_sources"."book_id" = "books"."id";
 
 -- @get_version_arrangers_for
@@ -234,7 +234,7 @@ SELECT
     "book_names".*
 FROM "set_book_sources"
 JOIN "book_names" ON "set_book_sources"."book_id" = "book_names"."id"
-WHERE  "set_id" IN @set_ids ;
+WHERE "set_id" IN @set_ids;
 
 -- @book_sources_for
 WITH
@@ -245,4 +245,4 @@ SELECT
     "books".*
 FROM "set_book_sources"
 JOIN "books" ON "set_book_sources"."book_id" = "books"."id"
-WHERE  "set_id" IN @set_ids;
+WHERE "set_id" IN @set_ids;

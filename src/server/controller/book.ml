@@ -2,6 +2,7 @@ open Nes_unix
 open Dancelor_common
 
 include Shared.Make(struct
+  let module_name = "Book"
   type tag = Book_tag.t
   type id = Book_id.t
   type row = Book_row.t
@@ -151,28 +152,30 @@ module Warnings = struct
   let all db ~actor_id book =
     Lwt_list.fold_left_s
       (fun warnings new_warnings_lwt ->
-        let%lwt new_warnings = new_warnings_lwt in
+        let%lwt new_warnings = new_warnings_lwt () in
         lwt (warnings @ new_warnings)
       )
       []
       [
-        (lwt @@ empty book);
-        duplicate_set db ~actor_id book;
-        duplicate_tune db ~actor_id book;
-        (lwt @@ set_dance_kind_mismatch book);
+        (* NOTE: Do not pass promises directly here as they would then be
+           executed in parallel on the same database, leading to errors. *)
+        (fun () -> lwt @@ empty book);
+        (fun () -> duplicate_set db ~actor_id book);
+        (fun () -> duplicate_tune db ~actor_id book);
+        (fun () -> lwt @@ set_dance_kind_mismatch book);
       ]
 end
 
 let get_view env book =
   (* FIXME: hackish; should be handled directly in the DB *)
   let%lwt book = get_view env book in
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   let%lwt warnings = Warnings.all db ~actor_id: (Environment.actor_id env) book in
   lwt {book with warnings}
 
 let build_pdf env id book_params rendering_params =
   get_form env id >>= fun book ->
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   (* FIXME: db above *)
   let actor_id = Environment.actor_id env in
   Job.prepare_and_register_job_and_file ~kind: "book-pdf" @@ fun () ->
@@ -182,7 +185,7 @@ let build_pdf env id book_params rendering_params =
 
 let build_zip env id book_params rendering_params =
   get_form env id >>= fun book ->
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   (* FIXME: db above *)
   let actor_id = Environment.actor_id env in
   Job.prepare_and_register_job_and_file ~kind: "book-zip" @@ fun () ->
@@ -200,7 +203,7 @@ let build_zip env id book_params rendering_params =
   Renderer.make_sets_zip sets_zip_arg
 
 let get_cover _env id =
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   match%lwt Database.Book.cover db id with
   | None -> Madge_server.shortcut_not_found "no cover for book %a" Id.pp' id
   | Some cover -> Madge_server.respond_string ~content_type: (Magic_mime.lookup "cover.webp") cover

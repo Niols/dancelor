@@ -32,8 +32,8 @@ let pp_multiline_sensible name fmt s =
   |> (function [] -> ["(empty)"] | s -> s)
   |> (function
       | [] -> assert false
-      | [line] -> Format.fprintf fmt "%s: %s" name line
+      | [line] -> fprintf fmt "%s: %s" name line
       | lines ->
-        Format.fprintf fmt "%s:" name;
-        List.iter (Format.fprintf fmt "@\n%s") lines
+        fprintf fmt "%s:" name;
+        List.iter (fprintf fmt "@\n%s") lines
     )

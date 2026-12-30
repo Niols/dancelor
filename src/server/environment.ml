@@ -26,7 +26,7 @@ let refresh_session session =
     match session.actor with
     | Anonymous -> lwt Anonymous
     | Signed_in actor ->
-      Database.with_ @@ fun db ->
+      Database.with_ ~label: __FUNCTION__ @@ fun db ->
       signed_in % Option.get <$> Database.User.get_actor db actor.id
   in
   let expires = Time.make_in_the_future (Time.duration_of_seconds' session_max_age) in
@@ -104,7 +104,7 @@ let process_remember_me_cookie env remember_me_cookie =
       register_response_cookie env (delete_cookie ~path: "/" "rememberMe");
       lwt_unit
     | Some id ->
-      Database.with_ @@ fun db ->
+      Database.with_ ~label: __FUNCTION__ @@ fun db ->
       match%lwt Database.User.get_actor db id with
       | None ->
         Log.info (fun m -> m "Rejecting because of wrong username.");
@@ -216,7 +216,7 @@ let sign_in env (actor : Actor.t) ~remember_me =
          will be sent as cookie, to be sure not to lie to our clients *)
       let max_date = Time.make_in_the_future (Time.duration_of_seconds' @@ 60 + remember_me_token_max_age) in
       (* let remember_me_token = Some (hashed_token, max_date) in *)
-      Database.with_ @@ fun db ->
+      Database.with_ ~label: __FUNCTION__ @@ fun db ->
       Database.User.add_remember_me_token db actor.id key hashed_token max_date
     );%lwt
     register_response_cookie
@@ -237,7 +237,7 @@ let sign_out env (actor : Actor.t) =
   let session = {!(env.session) with actor = Anonymous} in
   Hashtbl.replace sessions env.session_id session;
   env.session := session;
-  Database.with_ @@ fun db ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
   Database.User.remove_all_remember_me_tokens db actor.id;%lwt
   register_response_cookie env (delete_cookie ~path: "/" "rememberMe");
   lwt_unit

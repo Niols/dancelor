@@ -165,19 +165,7 @@ SELECT
     "tunes"."kind" AS "kind"
 FROM "versions"
 JOIN "tunes" ON "versions"."tune_id" = "tunes"."id"
-LEFT JOIN "tune_composers" ON "tune_composers"."tune_id" = "tunes"."id"
-GROUP BY
-    "id",
-    "tune_id",
-    "disambiguation",
-    "key",
-    "remark",
-    "monolithic_bars",
-    "monolithic_or_default_structure",
-    "monolithic_lilypond",
-    "destructured_as_2_4",
-    "name",
-    "kind";
+LEFT JOIN "tune_composers" ON "tune_composers"."tune_id" = "tunes"."id";
 
 -- @get_form
 WITH "versions" AS &version_forms

@@ -105,6 +105,9 @@ let assert_can_edit_group env _group_id k =
     (fun _reason -> k ())
 
 module type Db = sig
+  val module_name : string
+  (** for logging purposes *)
+
   type tag
   type id = tag Id.t
   type row
@@ -123,8 +126,10 @@ module type Db = sig
 end
 
 module Make (Db : Db) = struct
+  let label fname = spf "Dancelor_server.Controller.Shared.Make(%s).%s" Db.module_name fname
+
   let get_row_for env ids =
-    Database.with_ @@ fun db ->
+    Database.with_ ~label: (label "get_row_for") @@ fun db ->
     Db.get_row_for db ~actor_id: (Environment.actor_id env) ids
 
   let get_row env id =
@@ -137,13 +142,13 @@ module Make (Db : Db) = struct
     lwt @@ List.filter_map row_for ids
 
   let get_view env id =
-    Database.with_ @@ fun db ->
+    Database.with_ ~label: (label "get_view") @@ fun db ->
     match%lwt Db.get_view db ~actor_id: (Environment.actor_id env) id with
     | None -> reject_can_get ()
     | Some view -> lwt view
 
   let get_form env id =
-    Database.with_ @@ fun db ->
+    Database.with_ ~label: (label "get_form") @@ fun db ->
     match%lwt Db.get_form db ~actor_id: (Environment.actor_id env) id with
     | None -> reject_can_get ()
     | Some form -> lwt form
@@ -153,7 +158,9 @@ module Make (Db : Db) = struct
 
   let search' env query =
     Cache.use ~cache ~key: (Environment.cache_key env, query) @@ fun () ->
-    Database.with_ @@ fun db ->
+    (* NOTE: Acquire database within the cache function, to avoid keeping a
+       handle in the cache. *)
+    Database.with_ ~label: (label "search'") @@ fun db ->
     let%lwt items = Db.search db ~actor_id: (Environment.actor_id env) query in
     lwt {Search_result.total = List.length items; items}
 
@@ -163,17 +170,17 @@ module Make (Db : Db) = struct
     lwt {Search_result.total; items}
 
   let create env form =
-    Database.with_ @@ fun db ->
+    Database.with_ ~label: (label "create") @@ fun db ->
     assert_can_create db env @@ fun actor ->
     Db.create db ~owner_id: actor.id form
 
   let update env id form =
-    Database.with_ @@ fun db ->
+    Database.with_ ~label: (label "update") @@ fun db ->
     assert_can_update db env id @@ fun () ->
     Db.update db id form
 
   let delete env id =
-    Database.with_ @@ fun db ->
+    Database.with_ ~label: (label "delete") @@ fun db ->
     assert_can_delete db env id @@ fun () ->
     Db.delete db id
 end

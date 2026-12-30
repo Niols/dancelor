@@ -2,6 +2,7 @@ open Nes_unix
 open Dancelor_common
 
 include Shared.Make(struct
+  let module_name = "Collection"
   type tag = Collection_tag.t
   type id = Collection_id.t
   type row = Collection_row.t

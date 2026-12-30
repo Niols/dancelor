@@ -1,10 +1,19 @@
-type pg_conn = {
-  conn: Postgresql.connection;
-  fd: Lwt_unix.file_descr;
-}
+type owner
+
+type connection'
+
+val wrap_connection : Postgresql.connection -> connection'
+val unwrap_connection : connection' -> Postgresql.connection
+
+(** With owner should be called whenever some piece of code is claiming
+    ownership on a connection. It will track the ownership through Lwt threads
+    on one hand and via the database handle on the other hand and will report
+    any inconsistencies. This is useful to detect incorrect concurrent uses of
+    the same database handle. *)
+val with_owner : label: string -> connection' -> (unit -> 'a Lwt.t) -> 'a Lwt.t
 
 include Sqlgg_traits.M_io with
-type 'a connection = pg_conn
+type 'a connection = connection'
 and type 'a IO.future = 'a Lwt.t
 and type Types.Bool.t = bool
 and type Types.Int.t = int64
