@@ -1,6 +1,6 @@
-type t = Sqlgg_postgresql.pg_conn
+type t = Sqlgg_postgresql.connection'
 
-val with_ : ?transaction: bool -> (t -> 'a Lwt.t) -> 'a Lwt.t
+val with_ : label: string -> ?transaction: bool -> (t -> 'a Lwt.t) -> 'a Lwt.t
 (** Open a connection and passes it to the function, ensuring that the
     connection is closed when the function returns, be it normally or
     exceptionally. The [?transaction] argument, [true] by default, also wraps

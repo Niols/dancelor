@@ -31,6 +31,7 @@ module Tune_tag = Make(struct let module_name = "Tune_tag" end)
 module Version_tag = Make(struct let module_name = "Version_tag" end)
 module Set_tag = Make(struct let module_name = "Set_tag" end)
 module Book_tag = Make(struct let module_name = "Book_tag" end)
+module Collection_tag = Make(struct let module_name = "Collection_tag" end)
 module User_tag = Make(struct let module_name = "User_tag" end)
 module Group_tag = Make(struct let module_name = "Group_tag" end)
 
@@ -46,6 +47,7 @@ module Resource_type = struct
     | `Version
     | `Set
     | `Book
+    | `Collection
   ]
   [@@deriving eq, yojson, show {with_path = false}]
 end
@@ -70,6 +72,7 @@ module Entity_type = struct
     | `Version -> Resource `Version
     | `Set -> Resource `Set
     | `Book -> Resource `Book
+    | `Collection -> Resource `Collection
     | `User -> Principal `User
     | `Group -> Principal `Group
 end

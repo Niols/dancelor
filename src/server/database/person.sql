@@ -34,7 +34,9 @@ SELECT
     "person_rows".*
 FROM "persons"
 JOIN "person_rows" ON "persons"."id" = "person_rows"."id"
-WHERE (@terms = '' OR @terms <% "persons"."name" OR make_name_search(@terms) <% "name_search")
+WHERE
+    (@terms = '' OR @terms <% "persons"."name" OR make_name_search(@terms) <% "name_search")
+    AND @collection { Some { EXISTS (SELECT 1 FROM "collection_items" WHERE "item_id" = "persons"."id" AND "collection_id" IN @collection) } | None { TRUE } }
 ORDER BY "score" DESC, "name_search" ASC, "name" ASC, "id" ASC;
 
 -- @create

@@ -48,7 +48,9 @@ SELECT
     "group_rows".*
 FROM "groups"
 JOIN "group_rows" ON "groups"."id" = "group_rows"."id"
-WHERE (@terms = '' OR @terms <% "groups"."name" OR make_name_search(@terms) <% "name_search")
+WHERE
+    (@terms = '' OR @terms <% "groups"."name" OR make_name_search(@terms) <% "name_search")
+    AND @collection { Some { EXISTS (SELECT 1 FROM "collection_items" WHERE "item_id" = "groups"."id" AND "collection_id" IN @collection) } | None { TRUE } }
 ORDER BY "score" DESC, "name_search" ASC, "name" ASC;
 
 -- @get_members_for
@@ -56,7 +58,7 @@ WITH "users" AS &user_rows
 SELECT "group_id", "users".*
 FROM "users"
 JOIN "group_members" ON "group_members"."member_id" = "users"."id"
-WHERE @group_ids { One_of { "group_members"."group_id" IN @group_ids } | All { TRUE } };
+WHERE "group_members"."group_id" IN @group_ids;
 
 -- @get_members
 SELECT

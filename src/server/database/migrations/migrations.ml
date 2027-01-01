@@ -1216,6 +1216,7 @@ let migrations : migration list = [
     Migrations_sql.m088_2026_10_break_dependency_from_user_to_person__drop_column_person_id;
   ];
   make_ddl "m089_2026_11_books_as_sources" (bypass [%blob "m089_2026_11_books_as_sources.sql"]);
+  make_ddl "m090_2026_12_collections" (bypass [%blob "m090_2026_12_collections.sql"]);
 ]
 
 exception Migration_failed of string * exn
@@ -1225,7 +1226,7 @@ let log_remaining_migrations ~first_migration_name ~number_of_other_migrations =
   Log.debug (fun m -> m "Applying %d remaining migrations" (1 + number_of_other_migrations))
 
 let apply_migrations ?(on_remaining_migrations = log_remaining_migrations) () =
-  Connection.with_ ~transaction: false @@ fun db ->
+  Connection.with_ ~label: __FUNCTION__ ~transaction: false @@ fun db ->
   let rec skip_already_applied_migrations = function
     | [] -> lwt_nil
     | migration :: migrations ->

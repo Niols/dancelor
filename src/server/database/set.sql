@@ -23,17 +23,6 @@ WHERE "id" = @id;
 DELETE FROM "sets"
 WHERE "id" = @id;
 
--- @get_conceptors
-SELECT "conceptor_id"
-FROM "set_conceptors"
-WHERE "set_id" = @set_id;
-
--- @get_all_conceptors
-SELECT
-    "set_id",
-    "conceptor_id"
-FROM "set_conceptors";
-
 -- @delete_all_conceptors
 DELETE FROM "set_conceptors"
 WHERE "set_id" = @set_id;
@@ -104,11 +93,6 @@ INSERT INTO "set_content_items" (
     @version_parameter_display_composer
 );
 
--- @set_rows | include: reuse
-WITH "entities" AS &viewable_entities
-SELECT "entities".*, "name", "kind"
-FROM "sets" JOIN "entities" USING ("id");
-
 -- @get_rows
 WITH "sets" AS &set_rows
 SELECT *
@@ -116,16 +100,16 @@ FROM "sets"
 WHERE "sets"."id" IN @ids;
 
 -- @get_view
-WITH "entities" AS &viewable_entities
+WITH "set_ids" AS &set_ids
 SELECT
-    "entities".*,
+    "set_ids".*,
     "name",
     "kind",
     "order",
     "remark"
-FROM "sets"
-JOIN "entities" USING ("id")
-WHERE "sets"."id" = @id
+FROM "set_ids"
+JOIN "sets" USING ("id")
+WHERE "id" = @id
 LIMIT 1;
 
 -- @get_form
@@ -152,43 +136,53 @@ FROM "sets"
 JOIN "set_rows" ON "sets"."id" = "set_rows"."id"
 WHERE
     (@terms = '' OR @terms <% "sets"."name" OR make_name_search(@terms) <% "name_search")
+    AND @collection { Some { EXISTS (SELECT 1 FROM "collection_items" WHERE "item_id" = "sets"."id" AND "collection_id" IN @collection) } | None { TRUE } }
     AND @conceptor { Some { EXISTS (SELECT 1 FROM "set_conceptors" WHERE "set_id" = "sets"."id" AND "conceptor_id" IN @conceptor) } | None { TRUE } }
     AND @contains_version { Some { EXISTS (SELECT 1 FROM "set_content_items" WHERE "set_id" = "sets"."id" AND "version_id" IN @contains_version ) } | None { TRUE } }
     AND @contains_tune { Some { EXISTS (SELECT 1 FROM "set_content_items" JOIN "versions" ON "set_content_items"."version_id" = "versions"."id" WHERE "set_content_items"."set_id" = "sets"."id" AND "versions"."tune_id" IN @contains_tune ) } | None { TRUE } }
 ORDER BY "score" DESC, "name_search" ASC, "name" ASC, "id" ASC;
 
--- @get_conceptors_for
-WITH "persons" AS &person_rows
+-- @conceptor_names_for
+WITH "person_names" AS &person_names
 SELECT
     "set_id",
-    "persons".*
+    "person_names".*
 FROM "set_conceptors"
-JOIN "persons" ON "set_conceptors"."conceptor_id" = "persons"."id"
-WHERE @set_ids { One_of { "set_id" IN @set_ids } | All { TRUE } };
+JOIN "person_names" ON "set_conceptors"."conceptor_id" = "person_names"."id"
+WHERE "set_id" IN @set_ids;
 
--- @get_tunes_for
-WITH "versions" AS &version_names
+-- @conceptor_rows_for
+WITH "person_rows" AS &person_rows
 SELECT
     "set_id",
-    "versions".*
+    "person_rows".*
+FROM "set_conceptors"
+JOIN "person_rows" ON "set_conceptors"."conceptor_id" = "person_rows"."id"
+WHERE "set_id" IN @set_ids;
+
+-- @version_names_for_sets
+WITH "version_names" AS &version_names
+SELECT
+    "set_id",
+    "version_names".*
 FROM "set_content_items"
-JOIN "versions" ON "set_content_items"."version_id" = "versions"."id"
-WHERE @set_ids { One_of { "set_id" IN @set_ids } | All { TRUE } }
+JOIN "version_names" ON "set_content_items"."version_id" = "version_names"."id"
+WHERE "set_id" IN @set_ids
 ORDER BY "index";
 
 -- @get_content_for
+WITH "version_rows" AS &version_rows
 SELECT
     -- ids
     "set_id",
     "version_id",
     "tune_id",
     -- version
-    "versions"."disambiguation" AS "version_disambiguation",
-    "versions"."monolithic_bars" AS "version_monolithic_bars",
-    "versions"."monolithic_or_default_structure" AS "version_monolithic_or_default_structure",
-    -- tune
-    "name" AS "tune_name",
-    "kind" AS "tune_kind",
+    "version_rows"."disambiguation",
+    "version_rows"."monolithic_bars",
+    "version_rows"."monolithic_or_default_structure",
+    "version_rows"."name",
+    "version_rows"."kind",
     -- version parameters
     "version_parameter_transposition_semitones",
     "version_parameter_first_bar",
@@ -198,30 +192,20 @@ SELECT
     "version_parameter_display_name",
     "version_parameter_display_composer"
 FROM "set_content_items"
-JOIN "versions" ON "set_content_items"."version_id" = "versions"."id"
-JOIN "tunes" ON "versions"."tune_id" = "tunes"."id"
-WHERE @set_ids { One_of { "set_id" IN @set_ids } | All { TRUE } }
+JOIN "version_rows" ON "version_rows"."id" = "set_content_items"."version_id"
+WHERE "set_id" IN @set_ids
 ORDER BY "index";
 
 -- @version_ids_in_set | include: reuse
 SELECT DISTINCT "version_id"
 FROM "set_content_items"
-WHERE @set_ids { One_of { "set_id" IN @set_ids } | All { TRUE } };
+WHERE "set_id" IN @set_ids;
 
 -- @tune_ids_in_set | include: reuse
 SELECT DISTINCT "tune_id"
 FROM "set_content_items"
 JOIN "versions" ON "set_content_items"."version_id" = "versions"."id"
-WHERE @set_ids { One_of { "set_id" IN @set_ids } | All { TRUE } };
-
--- @get_tune_composers_for
-WITH "tunes" AS &tune_ids_in_set,
-     "persons" AS &person_rows
-SELECT "tune_id", "persons".*
-FROM "tunes"
-JOIN "tune_composers" USING ("tune_id")
-JOIN "persons" ON "tune_composers"."composer_id" = "persons"."id"
-ORDER BY "tune_composers"."index";
+WHERE "set_id" IN @set_ids;
 
 -- @get_version_book_sources_for
 WITH
@@ -230,7 +214,7 @@ WITH
     "books" AS &book_names
 SELECT "version_id", "books".*
 FROM "versions"
-JOIN  "version_book_sources" USING ("version_id")
+JOIN "version_book_sources" USING ("version_id")
 JOIN "books" ON "version_book_sources"."book_id" = "books"."id";
 
 -- @get_version_arrangers_for
@@ -241,16 +225,16 @@ FROM "versions"
 JOIN "version_arrangers" USING ("version_id")
 JOIN "persons" ON "version_arrangers"."arranger_id" = "persons"."id";
 
--- @book_source_names_for
+-- @book_source_names_for_sets
 WITH
     "set_book_sources" AS &set_book_sources,
-    "books" AS &book_names
+    "book_names" AS &book_names
 SELECT
     "set_id",
-    "books".*
+    "book_names".*
 FROM "set_book_sources"
-JOIN "books" ON "set_book_sources"."book_id" = "books"."id"
-WHERE @set_ids { One_of { "set_id" IN @set_ids } | All { TRUE } };
+JOIN "book_names" ON "set_book_sources"."book_id" = "book_names"."id"
+WHERE "set_id" IN @set_ids;
 
 -- @book_sources_for
 WITH
@@ -261,4 +245,4 @@ SELECT
     "books".*
 FROM "set_book_sources"
 JOIN "books" ON "set_book_sources"."book_id" = "books"."id"
-WHERE @set_ids { One_of { "set_id" IN @set_ids } | All { TRUE } };
+WHERE "set_id" IN @set_ids;

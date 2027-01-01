@@ -8,6 +8,14 @@
   (with-stdout-to %{target}
    (run sqlgg -gen caml_io -dialect postgresql %{deps}))))
 
+;; collection.sql
+(rule
+ (target collection_sql.ml)
+ (deps schema.sql ctes.sql collection.sql)
+ (action
+  (with-stdout-to %{target}
+   (run sqlgg -gen caml_io -dialect postgresql %{deps}))))
+
 ;; ctes.sql
 ;; supporting file: no Dune rule
 

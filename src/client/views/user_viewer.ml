@@ -10,6 +10,13 @@ let view id =
     ~title: (lwt @@ Username.to_string user.username)
     ~actions: [
       (
+        Add_to.button_to_collection
+          ~source_type: "user"
+          ~source_id: User_name.id
+          ~source_format: Formatters.User.username
+          (User_view.to_name user)
+      );
+      (
         match%lwt Environment.actor with
         | None -> lwt_nil
         | Some actor ->
@@ -37,5 +44,10 @@ let view id =
           | [] -> txt "This user does not belong to any group."
           | groups -> Tables.groups groups
         );
+      ];
+      div [
+        quick_explorer_links [
+          ("collections containing this user", Entity_query.specific_only (`Collection (Collection_query.make_specific ~contains: [id] ())));
+        ];
       ];
     ]

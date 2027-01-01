@@ -19,6 +19,9 @@ let dispatch ~preloaded_api_payload =
     | Index -> Index.create ()
     | Entity -> redirect_entity ~preloaded_api_payload
     | Explore -> Explorer.view
+    | Collection Add -> Collection_editor.add ()
+    | Collection Edit -> Collection_editor.edit
+    | Collection View -> Collection_viewer.view ~preloaded_api_payload
     | Book Add -> Book_editor.add ()
     | Book Edit -> Book_editor.edit
     | Book View -> Book_viewer.view ~preloaded_api_payload

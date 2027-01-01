@@ -5,18 +5,92 @@ module Log = (val Logs.src_log @@ Logs.Src.create "server.database.sqlgg-postgre
 
 exception Oops of string
 
+let oopsf fmt = Format.kasprintf (fun x -> raise (Oops x)) fmt
+
 (* ---- Core types ---- *)
 
-type pg_conn = {
+(** A simple module to track ownership of each connection. *)
+module Owner : sig
+    type t
+
+    val create : unit -> t
+
+    (** The owner of the current Lwt thread. *)
+    val current_thread : unit -> t option
+    val with_current_thread : t -> (unit -> 'a Lwt.t) -> 'a Lwt.t
+
+    (** Checks that both options are [Some] and that they hold the same value. A
+        [None] would indicate something holding a connection while escaping
+        ownership check. *)
+    val somes_and_eq : t option -> t option -> bool
+
+    val pp : Format.formatter -> t option -> unit
+  end
+= struct
+  type t = int
+  let last_owner = ref 0
+  let create () =
+    incr last_owner;
+    !last_owner
+  let key = Lwt.new_key ()
+  let current_thread () = Lwt.get key
+  let with_current_thread owner =
+    Lwt.with_value key (Some owner)
+  let somes_and_eq owner1 owner2 =
+    match owner1, owner2 with
+    | Some owner1, Some owner2 -> owner1 = owner2
+    | _ -> false
+  let pp fmt = function
+    | None -> fpf fmt "(none)"
+    | Some n -> fpf fmt "%d" n
+end
+
+type owner = Owner.t
+
+type connection' = {
   conn: Postgresql.connection;
   fd: Lwt_unix.file_descr;
+  mutex: Lwt_mutex.t;
+  mutable owner: Owner.t option;
 }
 
-type 'a connection = pg_conn
+(* FIXME: ugly as hell *)
+let unsafe_unix_fd_of_int : int -> Unix.file_descr = Obj.magic
+let unsafe_lwt_unix_fd_to_int : Lwt_unix.file_descr -> int = Obj.magic % Lwt_unix.unix_file_descr
+
+let wrap_connection conn =
+  let fd = Lwt_unix.of_unix_file_descr ~blocking: false (unsafe_unix_fd_of_int conn#socket) in
+  let mutex = Lwt_mutex.create () in
+    {conn; fd; mutex; owner = None}
+
+let unwrap_connection {conn; _} = conn
+
+let with_owner ~label db f =
+  let new_owner = Owner.create () in
+  (
+    Option.iter
+      (fun owner ->
+        Log.err (fun m -> m "with_owner via %s: overriding previous owner %a with %a; something is very wrong" label Owner.pp (Some owner) Owner.pp (Some new_owner))
+      )
+      db.owner
+  );
+  db.owner <- Some new_owner;
+  Owner.with_current_thread new_owner @@ fun () ->
+  Lwt.finalize
+    f
+    (fun () ->
+      Log.debug (fun m -> m "with_owner via %s: release %a" label Owner.pp (Some new_owner));
+      if not @@ Owner.somes_and_eq db.owner (Some new_owner) then
+        Log.err (fun m -> m "with_owner via %s: owner has changed from %a to %a; something is very wrong" label Owner.pp (Some new_owner) Owner.pp db.owner);
+      db.owner <- None;
+      lwt_unit
+    )
+
+type 'a connection = connection'
 
 type statement = {
   sql: string;
-  connection: pg_conn;
+  connection: connection';
 }
 
 type row = Postgresql.result * int
@@ -46,11 +120,6 @@ end
 
 (* ---- Helpers ---- *)
 
-let check (r : Postgresql.result) =
-  match r#status with
-  | Postgresql.Tuples_ok | Postgresql.Command_ok -> ()
-  | _ -> raise (Oops r#error)
-
 let get_col (r, i) col = r#getvalue i col
 let is_null (r, i) col = r#getisnull i col
 let nullable f row col = if is_null row col then None else Some (f row col)
@@ -61,35 +130,110 @@ let set_param p s =
 
 (* ---- Async query execution ---- *)
 
-let async_exec {conn; fd} ?params sql =
-  Log.debug (fun m -> m "Executing: %s" sql);
-  (
-    match params with
-    | Some params -> conn#send_query ~params sql
-    | None -> conn#send_query sql
-  );
-  let rec flush () =
-    match conn#flush with
-    | Postgresql.Successful -> Lwt.return_unit
-    | Postgresql.Data_left_to_send ->
-      Lwt_unix.wait_write fd >>= fun () ->
-      flush ()
-  in
-  let rec poll () =
-    Lwt_unix.wait_read fd >>= fun () ->
-    conn#consume_input;
-    if conn#is_busy then poll ()
-    else
-      match conn#get_result with
-      | None -> raise (Oops "async_exec: no result")
+(** [send conn ?params sql] dispatches [sql] without waiting for results.
+    With [params], [sql] must be a single statement.
+    May raise synchronously. The caller must then {!flush} and {!drain}. *)
+let send (conn : Postgresql.connection) ?params sql =
+  match params with
+  | Some params -> conn#send_query ~params sql
+  | None -> conn#send_query sql
+
+(** [wait_io fd] resolves once [fd] is readable or writable,
+    saying which one fired. *)
+let wait_io fd =
+  Lwt.pick [
+    Lwt.map (fun () -> `Read) (Lwt_unix.wait_read fd);
+    Lwt.map (fun () -> `Write) (Lwt_unix.wait_write fd);
+  ]
+
+(** [flush conn fd] sends all queued output to the server. It also consumes
+    incoming data meanwhile, so that neither side stalls on a full buffer.
+    [fd] must be the socket of [conn]. *)
+let rec flush (conn : Postgresql.connection) fd =
+  match conn#flush with
+  | Postgresql.Successful -> Lwt.return_unit
+  | Postgresql.Data_left_to_send ->
+    wait_io fd >>= fun ready ->
+    if ready = `Read then conn#consume_input;
+    flush conn fd
+
+(** [next_result conn fd] waits, without blocking the Lwt loop, for the next
+    result of the current query. [None] means the query is complete and
+    [conn] can accept another one. *)
+let rec next_result (conn : Postgresql.connection) fd =
+  conn#consume_input;
+  if conn#is_busy then
+    Lwt_unix.wait_read fd >>= fun () -> next_result conn fd
+  else
+    Lwt.return conn#get_result
+
+(** [reject_copy conn sql r] does nothing unless [r] starts a [COPY], which is
+    unsupported. In that case it closes [conn], which must then be discarded,
+    and raises via [oopsf]. [sql] is only used in the error message. *)
+let reject_copy (conn : Postgresql.connection) sql (r : Postgresql.result) =
+  match r#status with
+  | Postgresql.Copy_in | Postgresql.Copy_out | Postgresql.Copy_both ->
+    conn#finish;
+    oopsf "async_exec: COPY is not supported, connection closed:\n\n%s\n" sql
+  | _ -> ()
+
+(** [drain conn fd sql] collects every result of the current query, in order.
+    It does not check for errors, so that nothing is left unread.
+    Fails on [COPY] (see {!reject_copy}). *)
+let drain conn fd sql =
+  let rec loop acc =
+    next_result conn fd >>= function
+      | None -> Lwt.return (List.rev acc)
       | Some r ->
-        (* Drain any remaining results *)
-        ignore (conn#get_result);
-        check r;
-        Lwt.return r
+        reject_copy conn sql r;
+        loop (r :: acc)
   in
-  flush () >>= fun () ->
-  poll ()
+  loop []
+
+(** [check_result sql r] raises via [oopsf] unless [r] is a success
+    ([Tuples_ok] or [Command_ok]). *)
+let check_result sql (r : Postgresql.result) =
+  match r#status with
+  | Postgresql.Tuples_ok | Postgresql.Command_ok -> ()
+  | status ->
+    oopsf
+      "async_exec: %s, error:\n\n%s\n\nwhile executing query:\n\n%s\n"
+      (Postgresql.result_status status)
+      r#error
+      sql
+
+(** [last_result sql results] checks all [results] and returns the last one.
+    Raises via [oopsf] if any failed or if the list is empty. *)
+let last_result sql results =
+  List.iter (check_result sql) results;
+  match List.rev results with
+  | last :: _ -> last
+  | [] -> oopsf "async_exec: no result while executing query:\n\n%s\n" sql
+
+(** [async_exec db ?params sql] executes [sql] and returns the result of its
+    last statement, failing if any statement fails.
+
+    The caller must have exclusive use of [db] until the promise resolves.
+    Cancellation is ignored, to avoid leaving unread results; use
+    [statement_timeout] to bound execution time.
+    A [COPY] statement closes the connection.
+
+    Network or protocol errors may leave the connection unusable:
+    discard it in that case. *)
+let async_exec {conn; fd; mutex; owner} ?params sql =
+  Log.debug (fun m -> m "async_exec: Executing: %s" sql);
+  if Lwt_mutex.is_locked mutex then
+    Log.err (fun m -> m "async_exec: The mutex of fd %d is locked; something is very wrong" (unsafe_lwt_unix_fd_to_int fd));
+  let current_thread_owner = Owner.current_thread () in
+  if not @@ Owner.somes_and_eq current_thread_owner owner then
+    Log.err (fun m -> m "async_exec: The thread owner (%a) does not correspond to the connection owner (%a); something is very wrong" Owner.pp current_thread_owner Owner.pp owner);
+  Lwt_mutex.with_lock mutex @@ fun () ->
+  Lwt.no_cancel (
+    send conn ?params sql;
+    flush conn fd >>= fun () ->
+    drain conn fd sql >>= fun results ->
+    Lwt.return (last_result sql results)
+  )
 
 (* ---- Types ---- *)
 
@@ -199,7 +343,7 @@ let get_column_one_or_all row col =
   match get_col row col with
   | "one" -> `One
   | "all" -> `All
-  | s -> raise (Oops ("get_column_one_or_all: unexpected value: " ^ s))
+  | s -> oopsf "get_column_one_or_all: unexpected value: %s" s
 let get_column_one_or_all_nullable row col =
   nullable get_column_one_or_all row col
 
@@ -293,7 +437,7 @@ let select_one_maybe conn (q : Sqlgg_traits.Query.t) f callback =
 let select_one conn q f callback =
   select_one_maybe conn q f callback >>= function
     | Some x -> Lwt.return x
-    | None -> raise (Oops "select_one: no rows returned")
+    | None -> oopsf "select_one: no rows returned"
 
 let execute conn (q : Sqlgg_traits.Query.t) f =
   f {sql = q.sql; connection = conn} >>= fun r ->

@@ -1,6 +1,8 @@
 open Nes
 open Dancelor_common
+open Names
 open Sql_to_row
+open Utils
 
 module Entity_sql = Entity_sql.Sqlgg(Sqlgg_postgresql)
 
@@ -14,7 +16,7 @@ type visibility_or_public = [visibility | `Public]
 
 let classify_type : Entity_type.t -> [`Public | `Private] = function
   | `Dance | `Person | `Tune | `User | `Version | `Group -> `Public
-  | `Set | `Book -> `Private
+  | `Set | `Book | `Collection -> `Private
 
 (** Handles only the insertion into the ["entities"] table. In particular, this
     function does not handle the ["entity_actors"] table; see
@@ -56,9 +58,8 @@ let delete db id =
   ignore <$> Entity_sql.delete_all_actors db ~entity_id: id;%lwt
   ignore <$> Entity_sql.delete db ~id
 
-let get_newest_resources ~actor_id ~limit =
+let get_newest_resources db ~actor_id ~limit =
   assert (limit <= 1000);
-  Connection.with_ @@ fun db ->
   let%lwt newest =
     Entity_sql.List.get_newest_resources db ~actor_id ~limit: (Int64.of_int limit) (fun ~id ~type_ ->
       let type_ = match type_ with #Resource_type.t as t -> t | _ -> assert false in
@@ -71,16 +72,36 @@ let get_permission db ~actor_id id =
   let id = Id.unsafe_coerce id in
   Entity_sql.Single.get_permission db ~actor_id ~id sql_to_permission
 
-let get_actor_roles db id =
-  let id = Id.unsafe_coerce id in
-  Entity_sql.List.get_actor_roles db ~entity_id: id (fun ~role ~user_id ~username ~user_full_name ~group_id ~group_name ->
-    match ((user_id, username), (group_id, group_name)) with
-    | ((Some id, Some username), (None, None)) ->
-      let full_name = user_full_name in
-      user_sql_to_row ~id ~username ~full_name ~k: (fun user -> (`User user, role))
-    | ((None, None), (Some id, Some name)) -> group_sql_to_row ~id ~name ~k: (fun group -> (`Group group, role))
-    | _ -> assert false
-  )
+let get_actor_roles db ~actor_id entity_id =
+  let entity_id = Id.unsafe_coerce entity_id in
+  let%lwt (user_ids, (group_ids, actor_roles)) =
+    with_collector @@ fun collect_user_ids ->
+    with_collector @@ fun collect_group_ids ->
+    Entity_sql.List.get_actor_roles
+      db
+      ~entity_id
+      (fun ~role ~user_id ~username ~user_full_name ~group_id ~group_name ->
+        match (user_id, username), (group_id, group_name) with
+        | (Some id, Some username), (None, None) ->
+          collect_user_ids id;
+          let full_name = user_full_name in
+          user_sql_to_row ~id ~username ~full_name ~k: (fun user -> (`User user, role))
+        | (None, None), (Some id, Some name) ->
+          collect_group_ids id;
+          group_sql_to_row ~id ~name ~k: (fun group -> (`Group group, role))
+        | _ -> assert false
+      )
+  in
+  let%lwt user_collections_for = collection_names_for_items db ~actor_id user_ids in
+  let%lwt group_collections_for = collection_names_for_items db ~actor_id group_ids in
+  lwt @@
+    List.map
+      (
+        Pair.map_fst @@ function
+          | `User user -> `User (user ~collections_for: user_collections_for)
+          | `Group group -> `Group (group ~collections_for: group_collections_for)
+      )
+      actor_roles
 
 let set_is_public db id is_public =
   let id = Id.unsafe_coerce id in
@@ -100,6 +121,5 @@ let set_actor_roles db id actor_roles =
     )
     actor_roles
 
-let get_type ~actor_id id =
-  Connection.with_ @@ fun db ->
+let get_type db ~actor_id id =
   Entity_sql.Single.get_type db ~actor_id ~id (fun ~type_ -> type_)

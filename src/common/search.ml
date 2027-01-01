@@ -133,6 +133,7 @@ end
 module Query = struct
   type common = {
     terms: string; [@default ""]
+    collection: Collection_id.t list option; [@default None]
   }
   [@@deriving make, yojson]
 
@@ -144,12 +145,14 @@ module Query = struct
 
   let make_parser f =
     Query_parser.make @@ fun terms {parse_operator} ->
+    let collection = parse_operator "collection" (List.map Id.of_string_exn) in
     let specific = f {Query_parser.parse_operator} in
-      {common = {terms}; specific}
+      {common = {terms; collection}; specific}
 
   let make_printer f =
     Query_printer.make @@ fun {print_operator} query ->
-    let {common = {terms}; specific} = query in
+    let {common = {terms; collection}; specific} = query in
+    print_operator "collection" (List.map Id.to_string) collection;
     f {Query_printer.print_operator} specific;
     terms
 end
@@ -345,6 +348,32 @@ module Book_query = struct
   let print = Query.make_printer print_operators
 end
 
+module Collection_query = struct
+  type specific = {
+    contains: Untagged_id.t list option; [@default None]
+  }
+  [@@deriving yojson]
+
+  let make_specific ?contains () =
+    let contains = Option.map (List.map Id.unsafe_coerce) contains in
+      {contains}
+
+  type t = specific Query.t
+  [@@deriving yojson]
+
+  let parse_operators = fun {Query_parser.parse_operator} ->
+    let contains = parse_operator "contains" (List.map Id.of_string_exn) in
+      {contains}
+
+  let parse = Query.make_parser parse_operators
+
+  let print_operators = fun {Query_printer.print_operator} query ->
+    let {contains} = query in
+    print_operator "contains" (List.map Id.to_string) contains
+
+  let print = Query.make_printer print_operators
+end
+
 let parse_query_generic ~restrict_specific_type =
   Query.make_parser @@ fun {parse_operator} ->
   match parse_operator "type" (List.map String.lowercase_ascii) with
@@ -359,6 +388,7 @@ let parse_query_generic ~restrict_specific_type =
       | ["version"] -> `Version (Version_query.parse_operators {parse_operator})
       | ["set"] -> `Set (Set_query.parse_operators {parse_operator})
       | ["book"] -> `Book (Book_query.parse_operators {parse_operator})
+      | ["collection"] -> `Collection (Collection_query.parse_operators {parse_operator})
       (* principals *)
       | ["user"] -> `User (User_query.parse_operators {parse_operator})
       | ["group"] -> `Group (Group_query.parse_operators {parse_operator})
@@ -377,6 +407,7 @@ module Resource_query = struct
     | `Version of Version_query.specific
     | `Set of Set_query.specific
     | `Book of Book_query.specific
+    | `Collection of Collection_query.specific
   ]
   [@@deriving yojson, variants]
 
@@ -406,12 +437,20 @@ module Principal_query = struct
 end
 
 module Entity_query = struct
-  let empty = {Query.common = {terms = ""}; specific = None}
+  type specific =
+    [Resource_query.specific | Principal_query.specific]
+  [@@deriving yojson]
+
+  type t = specific option Query.t
+  [@@deriving yojson]
+
+  let empty = {Query.common = {terms = ""; collection = None}; specific = None}
+  let collection_only collection = {empty with common = {empty.common with collection = Some collection}}
   let specific_only specific = {empty with specific = Some specific}
 
-  let parse query =
+  let parse (query : string) : (t, string) result =
     parse_query_generic
-      ~restrict_specific_type: (function `Neither -> None | query -> Some query)
+      ~restrict_specific_type: (function #specific as q -> Some q | _ -> None)
       query
 
   let print query =
@@ -426,6 +465,7 @@ module Entity_query = struct
         | Some`Version query -> print_operator "type" Fun.id (Some ["version"]); Version_query.print_operators {print_operator} query
         | Some`Set query -> print_operator "type" Fun.id (Some ["set"]); Set_query.print_operators {print_operator} query
         | Some`Book query -> print_operator "type" Fun.id (Some ["book"]); Book_query.print_operators {print_operator} query
+        | Some`Collection query -> print_operator "type" Fun.id (Some ["collection"]); Collection_query.print_operators {print_operator} query
         (* principals *)
         | Some`User query -> print_operator "type" Fun.id (Some ["user"]); User_query.print_operators {print_operator} query
         | Some`Group query -> print_operator "type" Fun.id (Some ["group"]); Group_query.print_operators {print_operator} query

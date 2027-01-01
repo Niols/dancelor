@@ -39,6 +39,9 @@ val pp' : Format.formatter -> 'value t -> unit
 val unsafe_coerce : 'value t -> 'new_value t
 (** Loses the type information from the id. *)
 
+val unsafe_coerce_list : 'value t list -> 'new_value t list
+(** Same as {!unsafe_coerce} for a list of ids. O(1) *)
+
 val unsafe_equal : 'value t -> 'other_value t -> bool
 (** Compare while losing type information. *)
 

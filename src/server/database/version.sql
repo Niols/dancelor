@@ -38,17 +38,6 @@ WHERE "id" = @id;
 DELETE FROM "versions"
 WHERE "id" = @id;
 
--- @get_arrangers
-SELECT "arranger_id"
-FROM "version_arrangers"
-WHERE "version_id" = @version_id;
-
--- @get_all_arrangers
-SELECT
-    "version_id",
-    "arranger_id"
-FROM "version_arrangers";
-
 -- @delete_all_arrangers
 DELETE FROM "version_arrangers"
 WHERE "version_id" = @version_id;
@@ -62,14 +51,14 @@ INSERT INTO "version_arrangers" (
     @arranger_id
 );
 
--- @get_destructured_parts_for
+-- @destructured_parts_for
 SELECT
     "version_id",
     "part",
     "melody",
     "chords"
 FROM "version_destructured_parts"
-WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } }
+WHERE { "version_id" IN @version_ids }?
 ORDER BY "version_id", "part";
 
 -- @delete_all_destructured_parts
@@ -89,7 +78,7 @@ INSERT INTO "version_destructured_parts" (
     @chords
 );
 
--- @get_destructured_transitions_for
+-- @destructured_transitions_for
 SELECT
     "version_id",
     "from_parts",
@@ -97,7 +86,7 @@ SELECT
     "melody",
     "chords"
 FROM "version_destructured_transitions"
-WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } }
+WHERE { "version_id" IN @version_ids }?
 ORDER BY "version_id", "from_parts", "to_parts";
 
 -- @delete_all_destructured_transitions
@@ -119,19 +108,10 @@ INSERT INTO "version_destructured_transitions" (
     @chords
 );
 
--- @version_and_tune_rows | include: reuse
-WITH "versions" AS &version_rows
-SELECT
-    "versions".*,
-    "tunes"."name" AS "tune_name",
-    "tunes"."kind" AS "tune_kind"
-FROM "versions"
-JOIN "tunes" ON "versions"."tune_id" = "tunes"."id";
-
 -- @get_rows
-WITH "versions" AS &version_and_tune_rows
+WITH "version_rows" AS &version_rows
 SELECT *
-FROM "versions"
+FROM "version_rows"
 WHERE "id" IN @ids;
 
 -- @version_views | include: reuse
@@ -181,10 +161,11 @@ SELECT
     "versions"."monolithic_lilypond",
     "versions"."destructured_as_2_4",
     -- tune
-    "tunes"."name" AS "tune_name",
-    "tunes"."kind" AS "tune_kind"
+    "tunes"."name" AS "name",
+    "tunes"."kind" AS "kind"
 FROM "versions"
-JOIN "tunes" ON "versions"."tune_id" = "tunes"."id";
+JOIN "tunes" ON "versions"."tune_id" = "tunes"."id"
+LEFT JOIN "tune_composers" ON "tune_composers"."tune_id" = "tunes"."id";
 
 -- @get_form
 WITH "versions" AS &version_forms
@@ -210,7 +191,7 @@ FROM "versions"
 WHERE "versions"."id" = @id;
 
 -- @search
-WITH "version_rows" AS &version_and_tune_rows
+WITH "version_rows" AS &version_rows
 SELECT
     CASE
         WHEN @terms = '' THEN 1.0
@@ -222,24 +203,16 @@ JOIN "versions" ON "version_rows"."id" = "versions"."id"
 JOIN "tunes" ON "versions"."tune_id" = "tunes"."id"
 WHERE
     (@terms = '' OR @terms <% "tunes"."name" OR make_name_search(@terms) <% "name_search")
+    AND @collection { Some { EXISTS (SELECT 1 FROM "collection_items" WHERE "item_id" = "versions"."id" AND "collection_id" IN @collection) } | None { TRUE } }
     AND { "key" IN @key }?
-    AND { "tune_kind" IN @tune_kind }?
-    AND @tune_composer { Some { EXISTS (SELECT 1 FROM "tune_composers" WHERE "tune_id" = "versions"."tune_id" AND "composer_id" IN @tune_composer) } | None { TRUE } }
+    AND { "version_rows"."kind" IN @tune_kind }?
+    AND @composer { Some { EXISTS (SELECT 1 FROM "tune_composers" WHERE "tune_id" = "versions"."tune_id" AND "composer_id" IN @composer) } | None { TRUE } }
 ORDER BY "score" DESC, "name_search" ASC, "name" ASC, "id" ASC;
 
 -- @tune_ids_for_versions | include: reuse
 SELECT DISTINCT "tune_id"
 FROM "versions"
-WHERE @version_ids { One_of { "id" IN @version_ids } | All { TRUE } };
-
--- @get_tune_composers_for
-WITH "tunes" AS &tune_ids_for_versions,
-     "persons" AS &person_rows
-SELECT "tune_id", "persons".*
-FROM "tune_composers"
-JOIN "persons" ON "tune_composers"."composer_id" = "persons"."id"
-JOIN "tunes" USING ("tune_id")
-ORDER BY "index";
+WHERE "id" IN @version_ids;
 
 -- @get_tune_composers_with_details_for
 WITH "tunes" AS &tune_ids_for_versions,
@@ -250,21 +223,30 @@ JOIN "persons" ON "tune_composers"."composer_id" = "persons"."id"
 JOIN "tunes" USING ("tune_id")
 ORDER BY "index";
 
--- @get_arrangers_for
-WITH "persons" AS &person_rows
-SELECT "version_id", "persons".*
+-- @arranger_names_for
+WITH "person_names" AS &person_names
+SELECT "version_id", "person_names".*
 FROM "version_arrangers"
-JOIN "persons" ON "version_arrangers"."arranger_id" = "persons"."id"
-WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
+JOIN "person_names" ON "version_arrangers"."arranger_id" = "person_names"."id"
+WHERE "version_id" IN @version_ids;
 
--- @get_book_sources_for
+-- @arranger_rows_for
+WITH "person_rows" AS &person_rows
+SELECT "version_id", "person_rows".*
+FROM "version_arrangers"
+JOIN "person_rows" ON "version_arrangers"."arranger_id" = "person_rows"."id"
+WHERE "version_id" IN @version_ids;
+
+-- @book_source_names_for_versions
 WITH
     "version_book_sources" AS &version_book_sources,
-    "books" AS &book_names
-SELECT "version_id", "books".*
+    "book_names" AS &book_names
+SELECT
+    "version_id",
+    "book_names".*
 FROM "version_book_sources"
-JOIN "books" ON "version_book_sources"."book_id" = "books"."id"
-WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
+JOIN "book_names" ON "book_names"."id" =  "version_book_sources"."book_id"
+WHERE  "version_id" IN @version_ids;
 
 -- @get_book_sources_with_details_for
 WITH
@@ -273,7 +255,7 @@ WITH
 SELECT "version_id", "books".*, "display_name"
 FROM "version_book_sources"
 JOIN "books" ON "version_book_sources"."book_id" = "books"."id"
-WHERE @version_ids { One_of { "version_id" IN @version_ids } | All { TRUE } };
+WHERE "version_id" IN @version_ids;
 
 -- @get_tune_extra_names_for
 WITH "tunes" AS &tune_ids_for_versions
@@ -311,11 +293,11 @@ WHERE "these_versions"."id" != "other_versions"."id";
 -- @get_other_versions_for
 WITH
     "other_versions" AS &other_versions,
-    "versions" AS &version_rows
-SELECT "this_version_id", "versions".*
+    "version_rows_without_tunes" AS &version_rows_without_tunes
+SELECT "this_version_id", "version_rows_without_tunes".*
 FROM "other_versions"
-JOIN "versions" ON "other_versions"."other_version_id" = "versions"."id"
-WHERE @version_ids { One_of { "this_version_id" IN @version_ids } | All { TRUE } };
+JOIN "version_rows_without_tunes" ON "other_versions"."other_version_id" = "version_rows_without_tunes"."id"
+WHERE "this_version_id" IN @version_ids;
 
 -- @get_book_sources_for_other_versions_of
 WITH
@@ -328,7 +310,7 @@ SELECT DISTINCT
 FROM "other_versions"
 JOIN "version_book_sources" ON "other_version_id" = "version_book_sources"."version_id"
 JOIN "books" ON "version_book_sources"."book_id" = "books"."id"
-WHERE @version_ids { One_of { "this_version_id" IN @version_ids } | All { TRUE } };
+WHERE "this_version_id" IN @version_ids;
 
 -- @get_arrangers_for_other_versions_of
 WITH
@@ -340,17 +322,4 @@ SELECT DISTINCT
 FROM "other_versions"
 JOIN "version_arrangers" ON "other_version_id" = "version_arrangers"."version_id"
 JOIN "persons" ON "version_arrangers"."arranger_id" = "persons"."id"
-WHERE @version_ids { One_of { "this_version_id" IN @version_ids } | All { TRUE } };
-
--- @book_sources_for_dances_of
-WITH
-    "tunes" AS &tune_ids_for_versions,
-    "book_sources" AS &dance_book_sources,
-    "books" AS &book_names
-SELECT DISTINCT
-    "dance_id",
-    "books".*
-FROM "recommended_tunes"
-JOIN "tunes" USING ("tune_id")
-JOIN "book_sources" USING ("dance_id")
-JOIN "books" ON "book_sources"."book_id" = "books"."id";
+WHERE "this_version_id" IN @version_ids;

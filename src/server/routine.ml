@@ -21,7 +21,12 @@ let all_versions =
   Lwt_unix.sleep 600.;%lwt
   let now = Time.now () in
   start_time := Some now;
-  let%lwt all_versions = Database.Version.unsafe_get_all_forms () in
+  let%lwt all_versions : _ list =
+    (* NOTE: acquire a new database connection every time, get all the versions,
+       store them and release the handle, rather than keeping it foerever *)
+    Database.with_ ~label: __FUNCTION__ @@ fun db ->
+    Database.Version.unsafe_get_all_forms db
+  in
   Log.info (fun m -> m "Starting to crawl all %d versions for pre-rendering at %a" (List.length all_versions) Time.pp now);
   lwt_some @@ Lwt_stream.of_list all_versions
 

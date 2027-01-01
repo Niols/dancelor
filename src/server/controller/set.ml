@@ -2,6 +2,7 @@ open Nes
 open Dancelor_common
 
 include Shared.Make(struct
+  let module_name = "Set"
   type tag = Set_tag.t
   type id = Set_id.t
   type row = Set_row.t
@@ -25,7 +26,9 @@ let build_pdf env id set_params rendering_params =
   let actor_id = Environment.actor_id env in
   get_form env id >>= fun set ->
   Job.prepare_and_register_job_and_file ~kind: "set-pdf" @@ fun () ->
-  let%lwt set = Model_to_renderer.set_to_renderer_set ~actor_id set set_params in
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
+  (* FIXME: db above *)
+  let%lwt set = Model_to_renderer.set_to_renderer_set db ~actor_id set set_params in
   let set_pdf_arg = Model_to_renderer.renderer_set_to_renderer_set_pdf_arg set rendering_params in
   Renderer.make_set_pdf set_pdf_arg
 

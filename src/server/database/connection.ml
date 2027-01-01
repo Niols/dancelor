@@ -5,11 +5,10 @@ module Log = (val Logs.src_log @@ Logs.Src.create "server.database.connection": 
 let () =
   Printexc.register_printer @@ function
     | Postgresql.Error e -> Some ("PostgreSQL: " ^ Postgresql.string_of_error e)
+    | Sqlgg_postgresql.Oops msg -> Some ("Sqlgg_postgresql: " ^ msg)
     | _ -> None
 
-let unix_fd_of_int : int -> Unix.file_descr = Obj.magic
-
-type t = Sqlgg_postgresql.pg_conn
+type t = Sqlgg_postgresql.connection'
 
 let pool_size = 10
 
@@ -38,14 +37,14 @@ let open_ () : t Lwt.t =
   conn#set_notice_processor (fun s ->
     Log.warn (fun m -> m "PostgreSQL: %s" (String.trim s))
   );
-  let fd = Lwt_unix.of_unix_file_descr ~blocking: false (unix_fd_of_int conn#socket) in
-  Lwt.return Sqlgg_postgresql.{conn; fd}
+  Log.debug (fun m -> m "Opened new database connection with fd %d" conn#socket);
+  lwt @@ Sqlgg_postgresql.wrap_connection conn
 
 let pool : t Lwt_pool.t =
   Lwt_pool.create
     pool_size
-    ~validate: (fun {Sqlgg_postgresql.conn; _} -> Lwt.return (conn#status = Postgresql.Ok))
-    ~dispose: (fun {Sqlgg_postgresql.conn; _} -> conn#finish; Lwt.return_unit)
+    ~validate: (fun conn -> lwt ((Sqlgg_postgresql.unwrap_connection conn)#status = Postgresql.Ok))
+    ~dispose: (fun conn -> (Sqlgg_postgresql.unwrap_connection conn)#finish; lwt_unit)
     (fun () -> open_ ())
 
 let result_status_is_ok result =
@@ -53,16 +52,28 @@ let result_status_is_ok result =
   | Postgresql.Empty_query | Command_ok | Tuples_ok | Copy_out | Copy_in | Copy_both | Single_tuple -> true
   | Bad_response | Nonfatal_error | Fatal_error -> false
 
-let bypass_exec ?(debug_log = true) (db : t) (query : string) =
-  let result = db.Sqlgg_postgresql.conn#exec query in
+let bypass_exec ?(debug_log = true) (conn : t) (query : string) =
+  let result = (Sqlgg_postgresql.unwrap_connection conn)#exec query in
   if debug_log then
     Log.debug (fun m ->
-      m
-        "bypass_exec: %a@\n%a"
-        (Format.pp_multiline_sensible (Postgresql.result_status result#status))
-        result#error
-        (Format.pp_multiline_sensible "while executing")
-        query
+      let status_str = Postgresql.result_status result#status in
+      let message =
+        match result#error with
+        | "" ->
+          aspf
+            "%s %a"
+            status_str
+            (Format.pp_multiline_sensible "while executing")
+            query
+        | error ->
+          aspf
+            "%a@\n%a"
+            (Format.pp_multiline_sensible status_str)
+            error
+            (Format.pp_multiline_sensible "while executing")
+            query
+      in
+      m "bypass_exec: %s" message
     );
   result
 
@@ -73,10 +84,13 @@ let with_transaction (db : t) (f : unit -> 'a Lwt.t) =
     assert (result_status_is_ok @@ bypass_exec db "COMMIT");
     lwt r
   with
-    | exn -> assert (result_status_is_ok @@ bypass_exec db "ROLLBACK"); Lwt.reraise exn
+    | exn ->
+      assert (result_status_is_ok @@ bypass_exec db "ROLLBACK");
+      Lwt.reraise exn
 
-let with_ ?(transaction = true) (f : t -> 'a Lwt.t) : 'a Lwt.t =
+let with_ ~label ?(transaction = true) (f : t -> 'a Lwt.t) : 'a Lwt.t =
   Lwt_pool.use pool @@ fun db ->
+  Sqlgg_postgresql.with_owner ~label db @@ fun () ->
   if transaction then with_transaction db (fun () -> f db)
   else f db
 

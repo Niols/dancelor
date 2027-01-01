@@ -13,6 +13,43 @@ module With_id = struct
   let map f {id; form} = f id form
 end
 
+module User_form = struct
+  type t = {
+    username: Username.t;
+    full_name: NEString.t option;
+    email: Email.t;
+  }
+  [@@deriving eq, yojson, fields]
+
+  let to_name id {username; _} : User_name.t =
+    {id; username = Username.to_string username}
+
+  let to_row id {username; full_name; _} : User_row.t = {
+    id;
+    username;
+    full_name = Option.map NEString.to_string full_name;
+    sources = [];
+  }
+end
+
+module Group_form = struct
+  type t = {
+    name: NEString.t;
+    members: User_row.t list;
+    description: NEString.t option;
+  }
+  [@@deriving eq, yojson, fields]
+
+  let to_name id {name; _} : Group_name.t =
+    {id; name = NEString.to_string name}
+
+  let to_row id {name; _} : Group_row.t = {
+    id;
+    name = NEString.to_string name;
+    sources = [];
+  }
+end
+
 module Person_form = struct
   type t = {
     name: NEString.t;
@@ -25,7 +62,7 @@ module Person_form = struct
     {id; name = NEString.to_string name}
 
   let to_row id {name; _} : Person_row.t =
-    {id; name = NEString.to_string name}
+    {id; name = NEString.to_string name; sources = []}
 end
 
 module Dance_form = struct
@@ -48,9 +85,9 @@ module Dance_form = struct
     id;
     name = NEString.to_string (NEList.hd names);
     kind;
-    devisers;
+    devisers = List.map Person_row.to_name devisers;
     disambiguation = Option.map NEString.to_string disambiguation;
-    sources = {books = []};
+    sources = {collections = []; books = []};
   }
 end
 
@@ -79,7 +116,8 @@ module Tune_form = struct
     id;
     name = NEString.to_string (NEList.hd names);
     kind;
-    composers = List.map (fun {composer; _} -> composer) composers;
+    composers = List.map (fun {composer; _} -> Person_row.to_name composer) composers;
+    sources = [];
   }
 end
 
@@ -105,9 +143,9 @@ module Version_form = struct
   let to_row id {tune; disambiguation; arrangers; content; _} : Version_row.t = {
     id;
     tune;
-    sources = {books = []};
+    sources = {collections = []; books = []};
     disambiguation = Option.map NEString.to_string disambiguation;
-    arrangers;
+    arrangers = List.map Person_row.to_name arrangers;
     content = content_to_row_content content;
   }
 end
@@ -126,17 +164,17 @@ module Set_form = struct
     {id; name = NEString.to_string name}
 
   let to_row id {name; kind; conceptors; contents; _} : Set_row.t =
-    let tunes = List.map (Version_row.to_name % fst) contents in
+    let versions = List.map (Version_row.to_name % fst) contents in
     (* FIXME: grab proper permissions from somewhere, maybe pass to [to_row] *)
     let permission = {Permission.entity_is_public = false; actor_role = None; actor_is_omniscient_administrator = false} in
     {
       id;
       name = NEString.to_string name;
       kind;
-      conceptors;
-      tunes;
+      conceptors = List.map Person_row.to_name conceptors;
+      versions;
       permission;
-      sources = {books = []};
+      sources = {collections = []; books = []};
     }
 end
 
@@ -171,40 +209,22 @@ module Book_form = struct
     {id; name = NEString.to_string name; short_name = Option.map NEString.to_string short_name}
 end
 
+module Collection_form = struct
+  type t = {
+    name: NEString.t;
+    short_name: NEString.t option;
+    items: Entity_row.t list;
+  }
+  [@@deriving eq, yojson]
+
+  let to_name id {name; short_name; _} : Collection_name.t =
+    {id; name = NEString.to_string name; short_name = Option.map NEString.to_string short_name}
+end
+
 module Permissions_form = struct
   type t = {
     entity_is_public: bool;
     actor_roles: (Principal_row.t * Permission.actor_role) list;
   }
   [@@deriving eq, yojson]
-end
-
-module User_form = struct
-  type t = {
-    username: Username.t;
-    full_name: NEString.t option;
-    email: Email.t;
-  }
-  [@@deriving eq, yojson, fields]
-
-  let to_name id {username; _} : User_name.t =
-    {id; username = Username.to_string username}
-
-  let to_row id {username; full_name; _} : User_row.t =
-    {id; username; full_name = Option.map NEString.to_string full_name}
-end
-
-module Group_form = struct
-  type t = {
-    name: NEString.t;
-    members: User_row.t list;
-    description: NEString.t option;
-  }
-  [@@deriving eq, yojson, fields]
-
-  let to_name id {name; _} : Group_name.t =
-    {id; name = NEString.to_string name}
-
-  let to_row id {name; _} : Group_row.t =
-    {id; name = NEString.to_string name}
 end

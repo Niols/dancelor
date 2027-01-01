@@ -2,6 +2,7 @@ open Nes_unix
 open Dancelor_common
 
 include Shared.Make(struct
+  let module_name = "Book"
   type tag = Book_tag.t
   type id = Book_id.t
   type row = Book_row.t
@@ -60,7 +61,7 @@ module Warnings = struct
       )
       book.contents
 
-  let sets_from_content ~actor_id (book : Book_view.t) : Set_view.t list Lwt.t =
+  let sets_from_content db ~actor_id (book : Book_view.t) : Set_view.t list Lwt.t =
     let set_rows : Set_row.t list =
       List.filter_map
         (function
@@ -71,10 +72,10 @@ module Warnings = struct
     in
     (* FIXME: Ugly as hell, and very inefficient, especially since
        this is only to grab the versions. SQL would do that much better. *)
-    Lwt_list.filter_map_s (fun s -> Database.Set.get_view ~actor_id s.Set_row.id) set_rows
+    Lwt_list.filter_map_s (fun s -> Database.Set.get_view db ~actor_id s.Set_row.id) set_rows
 
-  let duplicate_set ~actor_id book =
-    let%lwt sets = sets_from_content ~actor_id book in
+  let duplicate_set db ~actor_id book =
+    let%lwt sets = sets_from_content db ~actor_id book in
     match List.sort (fun s1 s2 -> Id.compare' s1.Set_view.id s2.id) sets with
     | [] -> lwt_nil
     | first_set :: other_sets ->
@@ -94,12 +95,12 @@ module Warnings = struct
       in
       lwt warnings
 
-  let unique_sets_from_content ~actor_id book =
-    let%lwt sets = sets_from_content ~actor_id book in
+  let unique_sets_from_content db ~actor_id book =
+    let%lwt sets = sets_from_content db ~actor_id book in
     lwt @@ List.sort_uniq (fun s1 s2 -> Id.compare' s1.Set_view.id s2.Set_view.id) sets
 
-  let duplicate_tune ~actor_id book =
-    let%lwt sets = unique_sets_from_content ~actor_id book in
+  let duplicate_tune db ~actor_id book =
+    let%lwt sets = unique_sets_from_content db ~actor_id book in
     let standalone_tunes = tunes_from_content book in
     (* [tunes_to_sets] is a hashtable from tunes to sets they belong to.
        Standalone tunes are associated with None *)
@@ -148,43 +149,50 @@ module Warnings = struct
       )
       book.contents
 
-  let all ~actor_id book =
+  let all db ~actor_id book =
     Lwt_list.fold_left_s
       (fun warnings new_warnings_lwt ->
-        let%lwt new_warnings = new_warnings_lwt in
+        let%lwt new_warnings = new_warnings_lwt () in
         lwt (warnings @ new_warnings)
       )
       []
       [
-        (lwt @@ empty book);
-        duplicate_set ~actor_id book;
-        duplicate_tune ~actor_id book;
-        (lwt @@ set_dance_kind_mismatch book);
+        (* NOTE: Do not pass promises directly here as they would then be
+           executed in parallel on the same database, leading to errors. *)
+        (fun () -> lwt @@ empty book);
+        (fun () -> duplicate_set db ~actor_id book);
+        (fun () -> duplicate_tune db ~actor_id book);
+        (fun () -> lwt @@ set_dance_kind_mismatch book);
       ]
 end
 
 let get_view env book =
   (* FIXME: hackish; should be handled directly in the DB *)
   let%lwt book = get_view env book in
-  let%lwt warnings = Warnings.all ~actor_id: (Environment.actor_id env) book in
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
+  let%lwt warnings = Warnings.all db ~actor_id: (Environment.actor_id env) book in
   lwt {book with warnings}
 
 let build_pdf env id book_params rendering_params =
   get_form env id >>= fun book ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
+  (* FIXME: db above *)
   let actor_id = Environment.actor_id env in
   Job.prepare_and_register_job_and_file ~kind: "book-pdf" @@ fun () ->
-  let%lwt book = Model_to_renderer.book_to_renderer_book ~actor_id book book_params in
+  let%lwt book = Model_to_renderer.book_to_renderer_book db ~actor_id book book_params in
   let book_pdf_arg = Model_to_renderer.renderer_book_to_renderer_book_pdf_arg book rendering_params in
   Renderer.make_book_pdf book_pdf_arg
 
 let build_zip env id book_params rendering_params =
   get_form env id >>= fun book ->
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
+  (* FIXME: db above *)
   let actor_id = Environment.actor_id env in
   Job.prepare_and_register_job_and_file ~kind: "book-zip" @@ fun () ->
   let%lwt sets =
     Lwt_list.filter_map_s
       (fun page ->
-        match%lwt Model_to_renderer.page_to_renderer_page ~actor_id page book_params with
+        match%lwt Model_to_renderer.page_to_renderer_page db ~actor_id page book_params with
         | (Part _, _) -> lwt_none
         | (Set set, pdf_metadata) -> lwt_some {Renderer.set; pdf_metadata}
       )
@@ -195,7 +203,8 @@ let build_zip env id book_params rendering_params =
   Renderer.make_sets_zip sets_zip_arg
 
 let get_cover _env id =
-  match%lwt Database.Book.cover id with
+  Database.with_ ~label: __FUNCTION__ @@ fun db ->
+  match%lwt Database.Book.cover db id with
   | None -> Madge_server.shortcut_not_found "no cover for book %a" Id.pp' id
   | Some cover -> Madge_server.respond_string ~content_type: (Magic_mime.lookup "cover.webp") cover
 

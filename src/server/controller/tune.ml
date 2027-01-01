@@ -2,6 +2,7 @@ open Nes
 open Dancelor_common
 
 include Shared.Make(struct
+  let module_name = "Tune"
   type tag = Tune_tag.t
   type id = Tune_id.t
   type row = Tune_row.t

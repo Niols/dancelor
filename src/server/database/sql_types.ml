@@ -14,6 +14,7 @@ module Tune_id_conv = Make_id_conv(Tune_tag)
 module Version_id_conv = Make_id_conv(Version_tag)
 module Set_id_conv = Make_id_conv(Set_tag)
 module Book_id_conv = Make_id_conv(Book_tag)
+module Collection_id_conv = Make_id_conv(Collection_tag)
 module User_id_conv = Make_id_conv(User_tag)
 module Group_id_conv = Make_id_conv(Group_tag)
 
